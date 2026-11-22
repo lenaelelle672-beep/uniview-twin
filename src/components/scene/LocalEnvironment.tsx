@@ -10,7 +10,7 @@ import {
 } from 'three'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 import { markHdrLoaded, markHdrNotRequired, markHdrPmremReady } from '../../scene/overviewReady'
-import { curtainMaterial, eaveMaterial, finMaterial, grilleMaterial, jointMaterial } from '../../scene/materials'
+import { curtainMaterial, eastFacadeGlassMaterial, eaveMaterial, finMaterial, grilleMaterial, jointMaterial } from '../../scene/materials'
 
 /**
  * Poly Haven CC0，Kloofendal 48d Partly Cloudy (Pure Sky) 1k（1024×512）。
@@ -68,6 +68,7 @@ export function environmentIntensity(night: boolean, nightMapLive: boolean): num
  */
 export const REFLECTIVE_ENV_MATERIALS: Record<string, MeshStandardMaterial> = {
   curtain: curtainMaterial,
+  eastGlass: eastFacadeGlassMaterial,
   fin: finMaterial,
   grille: grilleMaterial,
   joint: jointMaterial,

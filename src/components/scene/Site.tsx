@@ -47,22 +47,10 @@ export function ParcelMesh() {
   )
 }
 
-/**
- * 整块草地一张网。东缘伸到 `?cam=east` 机位（x=290）背后。
- * 边上加折点，避免 11b1bd0 之后东扩成长三角 / T 接缝（D094-2 / D115 / D123）。
- */
+/** Extend the ground past the aerial horizon. Parcel and courtyard use their measured rings. */
 const PARK: Array<[number, number]> = [
-  [-240, -90],
-  [-40, -90],
-  [160, -90],
-  [250, -90],
-  [340, -90],
-  [340, 60],
-  [340, 210],
-  [250, 210],
-  [160, 210],
-  [-40, 210],
-  [-240, 210],
+  [-1800, -1800], [0, -1800], [1800, -1800], [1800, 0],
+  [1800, 1800], [0, 1800], [-1800, 1800], [-1800, 0],
 ]
 
 function ribbonGeometry(ribbons: Ribbon[], y: number) {

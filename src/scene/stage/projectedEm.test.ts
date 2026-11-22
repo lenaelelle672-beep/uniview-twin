@@ -7,7 +7,7 @@ import {
   maxProjectedEmPx,
   projectedEmHeightPx,
   worldFontSizeFromProjectedEm,
-} from './RoomLabels'
+} from './RoomLabels.tsx'
 
 function facingPx(distance: number, fontSize: number, height: number, fov: number) {
   return fontSize / ((2 * Math.tan((fov * Math.PI) / 360) * distance) / height)

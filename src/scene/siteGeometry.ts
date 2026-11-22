@@ -202,6 +202,10 @@ export function placeStreetFurniture(): { trees: Placement[]; lamps: Placement[]
   const westB: [number, number] = [1575.64, 1570.14]
   trees.push(...sampleSegment(westA, westB, 8, 4.5, 2))
 
+  // Small groups along the planted paths, leaving the south entrance and glass arcade clear.
+  const gardenTrees = [[-25,30], [-18,34], [-7,33], [-11,51], [-6,56], [6,87],
+    [10,100], [19,104], [21,84], [30,90], [32,96], [72,112], [84,112], [94,112]]
+  gardenTrees.forEach(([x, z], i) => trees.push({ x, z, rotY: i * 2.4 }))
   return { trees, lamps }
 }
 

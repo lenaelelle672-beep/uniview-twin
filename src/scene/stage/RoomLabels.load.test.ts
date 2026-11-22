@@ -63,7 +63,7 @@ async function loadApi() {
   installWindow()
   prefetchGate.reset()
   resetTwinStore()
-  return import('./RoomLabels')
+  return import('./RoomLabels.tsx')
 }
 
 afterEach(() => {

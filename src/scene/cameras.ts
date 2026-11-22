@@ -10,12 +10,12 @@ export interface CameraPose {
  * 固定机位。五个 `?cam=` 在 integration 合入后的体块上按 D028 重新校准：
  * 塔楼在西北，弧形裙楼连向东南 8F，下沉广场在弧内。
  * `east` 只从地址栏 `?cam=east` 进入，东面朝西，用来对照实景。
- * 总览姿态只作为 fitToBox 的起始方向，最终取景由 CameraRig 用 Buildings 组的 Box3 框定。
+ * 总览取自西南俯瞰方向。窄屏拉远，爆炸展开时按全部楼层的包围盒重新取景。
  * 竖向视场角。地址栏初次打开 `?cam=` 时直接落到该姿态。
  * 总览里再切换机位由 CameraRig 做过渡，不在这里播动画。
  */
 export const CAMERA_POSES: Record<CameraId | 'overview', CameraPose> = {
-  overview: { position: [24, 70, 210], target: [0, 36, 48], fov: 33 },
+  overview: { position: [-111, 115, 207], target: [32, 41, 45], fov: 38 },
   photo1: { position: [20, 1.6, 210], target: [52, 34, 26], fov: 50 },
   p2f000: { position: [8, 52, 248], target: [38, 54, 24], fov: 40 },
   p2f001: { position: [260, 48, -120], target: [45, 42, 58], fov: 36 },

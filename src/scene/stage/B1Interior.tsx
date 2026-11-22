@@ -52,7 +52,7 @@ import {
   woodMaterial,
 } from './materials'
 import { DeskFlash } from './DeskFlash'
-import { FloorMultiOutlines, FocusedDeskOutlines } from './DeskOutline'
+import { FloorMultiOutlines, FocusedDeskOutlines } from './DeskOutline.tsx'
 import { FloorDecor } from './lazyFloorDecor'
 import { CameraFov } from '../../cameras-demo/lazyCameraFov'
 import { ZoneHeat } from './lazyZoneHeat'

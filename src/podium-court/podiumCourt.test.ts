@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { composeOverlay } from '../grid/mount'
+import { EAST_ROOF_SLAB_M } from '../data/levels'
 import { courtyardHole, EAST_ROOF_M, PODIUM_HEIGHT_M } from '../scene/massing'
 import { COURT_DEPTH_M as SITE_COURT_DEPTH_M } from '../scene/siteGeometry'
 import { PODIUM_COURT_SOURCE_BLOCK, stripPodiumCourtSource } from '../../scripts/podiumCourtPlugin'
 import { treeKindFromVertexCount } from './PodiumCourtDetail'
 import {
-  makeAddonEaveMesh,
+  makeRoofServices,
   makeCourtCurbMesh,
   makeCourtPlantMesh,
   makeCourtRiserMesh,
@@ -85,8 +86,8 @@ describe('T134 裙房檐口、屋顶绿化和下沉庭院', () => {
     const roof = makePodiumRoofGrassMesh()
     const box = meshBounds(roof)
     expect(meshVertexCount(roof)).toBeGreaterThan(20)
-    expect(box.minY).toBeCloseTo(PODIUM_HEIGHT_M, 4)
-    expect(box.maxY).toBeCloseTo(PODIUM_HEIGHT_M + ROOF_GRASS_THICKNESS_M, 4)
+    expect(box.minY).toBeCloseTo(eaveTopY(PODIUM_HEIGHT_M), 4)
+    expect(box.maxY).toBeCloseTo(eaveTopY(PODIUM_HEIGHT_M) + ROOF_GRASS_THICKNESS_M, 4)
     expect(ROOF_GRASS_THICKNESS_M).toBeGreaterThan(0.1)
     expect(ROOF_GRASS_THICKNESS_M).toBeLessThanOrEqual(0.18)
     const outline = read('../components/scene/Podium.tsx')
@@ -127,15 +128,17 @@ describe('T134 裙房檐口、屋顶绿化和下沉庭院', () => {
     expect(detail).not.toMatch(/makeBasin/)
   })
 
-  it('南侧加建的檐口与主带同高同出挑，接在已有 eaveMaterial 上', () => {
-    const addon = makeAddonEaveMesh()
-    const box = meshBounds(addon)
-    expect(meshVertexCount(addon)).toBeGreaterThan(10)
-    expect(box.minY).toBeCloseTo(0, 4)
-    expect(box.maxY).toBeCloseTo(EAVE_HEIGHT_M, 4)
-    const detail = read('./PodiumCourtDetail.tsx')
-    expect(detail).toMatch(/name="PodiumSouthEave"/)
-    expect(detail).toMatch(/PODIUM_HEIGHT_M - EAVE_BELOW_ROOF_M/)
+  it('设备基座和通风设备落在屋面上，种植带顶面从鸟瞰可见', () => {
+    const { housings, vents, parapet } = makeRoofServices()
+    expect(meshBounds(housings).minY).toBe(EAST_ROOF_SLAB_M)
+    expect(meshBounds(parapet).maxY).toBe(EAST_ROOF_M)
+    expect(meshBounds(vents).minY).toBeCloseTo(meshBounds(housings).maxY, 5)
+    for (const mesh of [makePodiumRoofGrassMesh(), makeEastRoofGrassMesh(), housings, vents]) {
+      const top = meshBounds(mesh).maxY
+      const topNormals = mesh.indices.filter(i => mesh.positions[i * 3 + 1] === top && mesh.normals[i * 3 + 1] !== 0)
+      expect(topNormals.length).toBeGreaterThan(0)
+      expect(topNormals.every(i => mesh.normals[i * 3 + 1] > 0.99)).toBe(true)
+    }
   })
 
   it('细部几何在首帧 +2600ms 之后才挂，不进 hardGate', () => {
@@ -217,22 +220,22 @@ describe('T134 裙房檐口、屋顶绿化和下沉庭院', () => {
 })
 
 describe('T142 扩大屋顶绿化与庭院种植层次', () => {
-  it('东楼屋顶草在 EAST_ROOF_M，覆盖明显大于只铺裙房的旧网格', () => {
+  it('东楼屋顶草在屋面板标高，覆盖明显大于只铺裙房的旧网格', () => {
     const podium = makePodiumRoofGrassMesh()
     const east = makeEastRoofGrassMesh()
     const roof = makeRoofGrassMesh()
     const podiumBox = meshBounds(podium)
     const eastBox = meshBounds(east)
     const roofBox = meshBounds(roof)
-    expect(podiumBox.minY).toBeCloseTo(PODIUM_HEIGHT_M, 4)
-    expect(podiumBox.maxY).toBeCloseTo(PODIUM_HEIGHT_M + ROOF_GRASS_THICKNESS_M, 4)
-    expect(eastBox.minY).toBeCloseTo(EAST_ROOF_M, 4)
-    expect(eastBox.maxY).toBeCloseTo(EAST_ROOF_M + ROOF_GRASS_THICKNESS_M, 4)
+    expect(podiumBox.minY).toBeCloseTo(eaveTopY(PODIUM_HEIGHT_M), 4)
+    expect(podiumBox.maxY).toBeCloseTo(eaveTopY(PODIUM_HEIGHT_M) + ROOF_GRASS_THICKNESS_M, 4)
+    expect(eastBox.minY).toBeCloseTo(EAST_ROOF_SLAB_M, 4)
+    expect(eastBox.maxY).toBeCloseTo(EAST_ROOF_SLAB_M + ROOF_GRASS_THICKNESS_M, 4)
     expect(EAST_ROOF_M).toBeCloseTo(45.3, 5)
-    expect(roofBox.minY).toBeCloseTo(PODIUM_HEIGHT_M, 4)
-    expect(roofBox.maxY).toBeCloseTo(EAST_ROOF_M + ROOF_GRASS_THICKNESS_M, 4)
+    expect(roofBox.minY).toBeCloseTo(eaveTopY(PODIUM_HEIGHT_M), 4)
+    expect(roofBox.maxY).toBeCloseTo(EAST_ROOF_SLAB_M + ROOF_GRASS_THICKNESS_M, 4)
     expect(meshVertexCount(roof)).toBeGreaterThan(meshVertexCount(podium))
-    expect(meshVertexCount(roof)).toBeGreaterThan(258)
+    expect(meshVertexCount(roof)).toBe(meshVertexCount(podium) + meshVertexCount(east))
     expect(roofBox.maxX).toBeGreaterThan(podiumBox.maxX + 10)
     expect(roofBox.maxX).toBeGreaterThan(80)
     const geometry = read('./geometry.ts')

@@ -31,18 +31,18 @@ export function courtyardHole(): Array<[number, number]> {
 
 /** 裙楼朝向广场的凹弧，fins 沿这条外墙。 */
 export function podiumFrontArc(): Array<[number, number]> {
-  return pageRingToWorld(podiumFrontPage())
+  // F03 shellOutline continues on tangents from the surveyed arc to both end bays.
+  return [[41.7, 107.4], ...pageRingToWorld(podiumFrontPage()), [-25.21, 25.24]]
 }
 
 export function podiumOutline(): Array<[number, number]> {
-  return pageRingToWorld(podiumPage())
+  const rear = pageRingToWorld(podiumPage()).slice(podiumFrontPage().length)
+  return [...podiumFrontArc(), [-25.3, 17.15], ...rear, [55.8, 107.4]]
 }
 
 export function podiumFocus(): [number, number] {
-  const points = podiumOutline()
-  const sx = points.reduce((sum, [x]) => sum + x, 0)
-  const sz = points.reduce((sum, [, z]) => sum + z, 0)
-  return [sx / points.length, sz / points.length]
+  // A point on the building side of both tangent returns and the entire concave arc.
+  return [70, 0]
 }
 
 /** 消防车道靠近楼的那条细线。对侧细线在 y=1784.719，宽度 7.01 m。 */
@@ -79,9 +79,11 @@ export function eastWall(): EastWall {
 export const EAST_UPPER_EAST_INSET_M = 0.6
 
 export function eastUpperOutline(): Array<[number, number]> {
-  return eastBlockOutline().map(([x, z]) =>
+  const ring = eastBlockOutline().map(([x, z]): [number, number] =>
     x > EAST_FACE_X - 0.25 ? [x - EAST_UPPER_EAST_INSET_M, z] : [x, z],
   )
+  // The two sides of the connecting gallery are visible in the surveyed F08 outline.
+  return [...ring, [30, 9.8], [30, 4.5], [50, 18]]
 }
 
 /** 下层东/北/西退 1.2 m 让格栅；南缘再收 EAST_CANTILEVER_M。 */
@@ -91,6 +93,14 @@ export function eastLowerOutline(): Array<[number, number]> {
   return insetRing(ring, 1.2).map((p, i) =>
     ring[i][1] > 80 ? [p[0], ring[i][1] - EAST_CANTILEVER_M] : p,
   )
+}
+
+// The F01 shell steps around the entrance and service bay inside the upper-floor envelope.
+const ENTRANCE_RETURN_X = 62.3
+export function eastBaseOutline(): Array<[number, number]> {
+  const lower = eastLowerOutline()
+  return [...lower.slice(0, 4), [ENTRANCE_RETURN_X, lower[3][1]], [ENTRANCE_RETURN_X, 98.5],
+    [49, 99.2], [49, 69], ...lower.slice(6)]
 }
 
 /** 南缘 4 m 悬挑底面，给东向 / photo1 读出底空。 */
@@ -112,8 +122,7 @@ const RIB_MARGIN_M = 3
 /** 下层南墙朝向底空的暗面，沿下层南缘略向南贴一层。 */
 export function eastCantileverUndercroftBackOutline(): Array<[number, number]> {
   const lower = eastLowerOutline()
-  const south = lower.filter(([, z]) => z > 80)
-  if (south.length < 2) return []
+  const south: Array<[number, number]> = [lower[3], [ENTRANCE_RETURN_X, lower[3][1]]]
   const inner = south.map(([x, z]) => [x, z + UNDER_CROFT_BACK_T_M] as [number, number])
   return [...south, ...inner.slice().reverse()]
 }
@@ -170,7 +179,8 @@ export function eastGrilleMount(): EastGrilleMount {
 
 /** 6F～8F 西面弧墙，给翅片用。 */
 export function eastWestArc(): Array<[number, number]> {
-  return eastBlockOutline().slice(5)
+  // End at the gallery where the F08 curtain wall meets the tower.
+  return eastUpperOutline().slice(4, -2)
 }
 
 export { eastFloorBandLevels }

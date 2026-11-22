@@ -2,9 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import { BoxGeometry, BufferGeometry, Float32BufferAttribute, InstancedMesh, Object3D } from 'three'
 import { COURT_DEPTH_M, COURT_SLOPE_M } from '../../scene/siteGeometry'
 import { extrudeUp } from '../../scene/extrude'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { courtyardHole, outset, podiumFrontArc, podiumFocus, podiumOutline, PODIUM_HEIGHT_M } from '../../scene/massing'
-import { PODIUM_SOUTH_ADDON } from '../../scene/shell/rings'
 import { courtWallMaterial, curtainMaterial, eaveMaterial, solidMaterial } from '../../scene/materials'
 import { FinRow } from './Fins'
 import { PODIUM_ARC_FIN_DEPTH_M, PODIUM_ARC_FIN_SPACING_M, PODIUM_ARC_FIN_THICKNESS_M, podiumArcFinMaterial } from '../../scene/podiumArcFins'
@@ -104,18 +102,14 @@ export function Podium({ model }: { model: boolean }) {
   const arcadeTop = PODIUM_ARCADE_HEIGHT_M
   const upperHeight = PODIUM_HEIGHT_M - arcadeTop
   const shell = useMemo(() => {
-    const main = extrudeUp(outline, upperHeight, [], 'top')
-    main.translate(0, arcadeTop, 0)
-    const addon = extrudeUp(PODIUM_SOUTH_ADDON, PODIUM_HEIGHT_M, [], 'top')
-    const merged = mergeGeometries([main, addon])
-    main.dispose()
-    addon.dispose()
-    if (!merged) throw new Error('裙楼几何为空')
-    return merged
+    // Retain the extrusion's cap and wall groups for the soffit and glazing.
+    const shell = extrudeUp(outline, upperHeight, [], 'both')
+    shell.translate(0, arcadeTop, 0)
+    return shell
   }, [arcadeTop, outline, upperHeight])
-  const lower = useMemo(() => extrudeUp(podiumLowerOutline(), arcadeTop, [], 'top'), [arcadeTop])
+  const lower = useMemo(() => extrudeUp(podiumLowerOutline(), arcadeTop, [], 'both'), [arcadeTop])
   const glass = useMemo(() => extrudeUp(podiumArcadeGlassOutline(), arcadeTop, [], 'top'), [arcadeTop])
-  const band = useMemo(() => extrudeUp(outset(outline, 1, focus), 1.5, [], 'top'), [focus, outline])
+  const band = useMemo(() => extrudeUp(outset(outline, 1, focus), 1.5, [], 'both'), [focus, outline])
   const basin = useMemo(() => makeBasin(), [])
   const arc = useMemo(() => podiumFrontArc(), [])
   const materials = model ? [solidMaterial, solidMaterial] : [solidMaterial, curtainMaterial]

@@ -105,7 +105,7 @@ function FloorShell({
 function SeamLiner({ elevation, height }: { elevation: number; height: number }) {
   const { position, size } = towerSeamLinerTransform(elevation, height)
   return (
-    <mesh name="TowerSeamLiner" position={position} material={towerSeamMaterial} castShadow receiveShadow>
+    <mesh name="TowerSeamLiner" position={position} material={elevation < TOWER_ROOF_M - 0.35 ? curtainMaterial : towerSeamMaterial} castShadow>
       <boxGeometry args={size} />
     </mesh>
   )

@@ -18,4 +18,11 @@ describe('D264 troika 图集 patch', () => {
     const src = readFileSync(new URL('../../../src/scene/stage/disableTroikaCdn.ts', import.meta.url), 'utf8')
     expect(src).not.toMatch(/textureWidth:\s*4096/)
   })
+
+  it('开发期不预构建 troika，以便 unicode resolver stub 同样拦住 jsDelivr', () => {
+    const vite = readFileSync(new URL('../../../vite.config.ts', import.meta.url), 'utf8')
+    expect(vite).toMatch(/stub-troika-unicode-resolver/)
+    expect(vite).toMatch(/optimizeDeps:\s*\{\s*exclude:\s*\['troika-three-text'\]/)
+    expect(vite).toMatch(/troika unicode resolver factory did not match/)
+  })
 })

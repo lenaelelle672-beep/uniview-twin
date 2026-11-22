@@ -2,7 +2,7 @@ import { PlaneGeometry, Vector3, type BufferGeometry, type NormalBufferAttribute
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Ring } from './rings'
 
-export const TOWER_BAND = 0.78
+export const TOWER_BAND = 0.28
 
 function faceOutward(geometry: PlaneGeometry, outward: Vector3) {
   const attribute = geometry.getAttribute('normal') as NormalBufferAttributes['normal']

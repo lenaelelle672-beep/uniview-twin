@@ -22,32 +22,27 @@ export const podiumArcadeColumnMaterial = new MeshStandardMaterial({
   envMapIntensity: 0.18,
 })
 
-function onFrontArc(x: number, z: number, arc: Array<[number, number]>, eps = 0.08): boolean {
-  return arc.some(([ax, az]) => Math.hypot(x - ax, z - az) <= eps)
+/** Use the local wall normal. A pull towards the footprint centre closes the
+ * covered walkway at each tangency and can even push glass into the plaza. */
+function recessedArc(recess: number): Array<[number, number]> {
+  const arc = podiumFrontArc()
+  return arc.map(([x, z], i) => {
+    const before = arc[Math.max(0, i - 1)]
+    const after = arc[Math.min(arc.length - 1, i + 1)]
+    const dx = after[0] - before[0]
+    const dz = after[1] - before[1]
+    const length = Math.hypot(dx, dz)
+    return [x - recess * dz / length, z + recess * dx / length]
+  })
 }
 
-function insetTowardFocus(x: number, z: number, amount: number, focus: [number, number]): [number, number] {
-  const dx = x - focus[0]
-  const dz = z - focus[1]
-  const len = Math.hypot(dx, dz) || 1
-  return [x - (dx / len) * amount, z - (dz / len) * amount]
-}
-
-/** 下层体量：只把朝向广场的凹弧退后，其余外皮不动。 */
 export function podiumLowerOutline(recess = PODIUM_ARCADE_RECESS_M): Array<[number, number]> {
-  const outline = podiumOutline()
-  const arc = podiumFrontArc()
-  const focus = podiumFocus()
-  return outline.map(([x, z]) => (onFrontArc(x, z, arc) ? insetTowardFocus(x, z, recess, focus) : [x, z]))
+  const arc = recessedArc(recess)
+  return [...arc, ...podiumOutline().slice(arc.length)]
 }
 
-/** 退后玻璃长廊的薄墙轮廓（沿弧一条带宽）。 */
 export function podiumArcadeGlassOutline(recess = PODIUM_ARCADE_RECESS_M): Array<[number, number]> {
-  const arc = podiumFrontArc()
-  const focus = podiumFocus()
-  const front = arc.map(([x, z]) => insetTowardFocus(x, z, recess - 0.04, focus))
-  const back = arc.map(([x, z]) => insetTowardFocus(x, z, recess + PODIUM_ARCADE_GLASS_T_M, focus))
-  return [...front, ...back.slice().reverse()]
+  return [...recessedArc(recess - 0.04), ...recessedArc(recess + PODIUM_ARCADE_GLASS_T_M).reverse()]
 }
 
 /** 沿原外弧布柱，中心向内收到挑檐下。 */

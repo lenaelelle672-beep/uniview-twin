@@ -6,6 +6,7 @@ import { extrudeUp } from '../../scene/extrude'
 import { createRingBand } from '../../scene/shell/facade'
 import { eastFacadeBandPoses } from '../../scene/eastFacadeBands'
 import {
+  eastBaseOutline,
   eastFloorBandLevels,
   eastGrilleMount,
   eastCantileverColumnPositions,
@@ -21,9 +22,8 @@ import {
   outset,
 } from '../../scene/massing'
 import { eastSouthGlassPose, eastUpperSolidOutline } from '../../scene/eastSouthFacade'
-import { northWingTopM } from '../../data/levels'
+import { EAST_ROOF_SLAB_M, northWingTopM } from '../../data/levels'
 import { NORTH_WING_OUTLINE } from '../../scene/shell/rings'
-import { FOOTPRINT } from '../../scene/siteGeometry'
 import { _s, curtainMaterial, eastFacadeGlassMaterial, finMaterial, solidMaterial, stoneMaterial, undercroftMaterial } from '../../scene/materials'
 import type { QualityTier } from '../../types'
 import { FinRow } from './Fins'
@@ -123,11 +123,16 @@ const LOWER_TOP = EAST_LOWER_TOP_M
 export function EastBlock({ model, quality }: { model: boolean; quality: QualityTier }) {
   const upperOutline = useMemo(() => eastUpperOutline(), [])
   const upperSolidOutline = useMemo(() => eastUpperSolidOutline(), [])
-  const lowerOutline = useMemo(() => eastLowerOutline(), [])
+  const lowerOutline = useMemo(() => eastBaseOutline(), [])
   const bodies = useMemo(() => {
     const upper = extrudeUp(upperSolidOutline, EAST_ROOF_M - LOWER_TOP, [], 'both')
-    upper.clearGroups()
     upper.translate(0, LOWER_TOP, 0)
+    // The outer curtain rises to the parapet. Only its upward cap is the roof deck.
+    const positions = upper.getAttribute('position')
+    const normals = upper.getAttribute('normal')
+    for (let i = 0; i < positions.count; i++) {
+      if (normals.getY(i) > 0.99) positions.setY(i, EAST_ROOF_SLAB_M)
+    }
     const lower = extrudeUp(lowerOutline, LOWER_TOP, [], 'top')
     lower.clearGroups()
     _s.g = lower
@@ -183,11 +188,12 @@ export function EastBlock({ model, quality }: { model: boolean; quality: Quality
   }, [])
   const curve = useMemo(() => eastWestArc(), [])
   const focus = useMemo<[number, number]>(
-    () => [(FOOTPRINT.minX + FOOTPRINT.maxX) / 2, (FOOTPRINT.minZ + FOOTPRINT.maxZ) / 2],
+    // Interior side of the west facade, including its concave turn.
+    () => [82, 30],
     [],
   )
   const seams = useMemo(() => {
-    const levels = [...eastFloorBandLevels(), EAST_ROOF_M]
+    const levels = eastFloorBandLevels()
     const parts = levels.map((level) => createRingBand(outset(upperOutline, 0.12, focus), level + 0.1, 0.2))
     const merged = mergeGeometries(parts)
     parts.forEach((geometry) => geometry.dispose())
@@ -225,7 +231,7 @@ export function EastBlock({ model, quality }: { model: boolean; quality: Quality
   return (
     <group name="EastBlock">
       <object3D name="eastGrilleMount" position={grille.position} rotation={grille.rotation} />
-      <mesh geometry={bodies[0]} material={solidMaterial} castShadow receiveShadow />
+      <mesh name="EastUpperShell" geometry={bodies[0]} material={[solidMaterial, glass]} castShadow />
       <mesh geometry={bodies[1]} material={model ? solidMaterial : stoneMaterial} castShadow receiveShadow />
       <mesh
         name="EastSouthFacadeGlass"
@@ -274,6 +280,9 @@ export function EastBlock({ model, quality }: { model: boolean; quality: Quality
       <FinRow
         points={curve}
         spacing={1.6}
+        box
+        thickness={0.13}
+        depth={0.58}
         y={LOWER_TOP + (EAST_ROOF_M - LOWER_TOP) / 2}
         height={EAST_ROOF_M - LOWER_TOP - 0.15}
         outwardFrom={focus}

@@ -17,6 +17,7 @@ export function ExplodedLayout() {
   const invalidate = useThree((state) => state.invalidate)
   const cache = useRef(new Map<string, Object3D>())
   const wake = useRef(0)
+  const finsMoved = useRef(false)
 
   const askFrame = () => {
     if (wake.current) return
@@ -41,9 +42,15 @@ export function ExplodedLayout() {
       const object = resolve(scene, cache.current, name)
       const offset = explodeOffset(index, progress)
       if (object) object.position.y = restY(object) + offset
+      if (spec.level > 0 && (progress > 0 || finsMoved.current)) {
+        const fins = resolve(scene, cache.current, `FloorFins-${spec.id}`)
+        if (fins) fins.position.y = restY(fins) + offset
+      }
       const span = floorWorldSpan(spec.elevation, spec.height, index, progress)
       floors.push({ id: spec.id, offset, groupY: object?.position.y ?? null, ...span })
     })
+
+    finsMoved.current = progress > 0
 
     const roof = resolve(scene, cache.current, 'RoofAssembly')
     const roofOffset = explodeOffset(specs.length - 1, progress)

@@ -6,7 +6,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { PODIUM_HEIGHT_M } from '../scene/massing'
 import { installMeshopt } from '../scene/meshopt'
 import {
-  makeAddonEaveMesh,
+  makeRoofServices,
+  makeGardenBeds,
   makeCourtCurbMesh,
   makeCourtPlantMesh,
   makeCourtRiserMesh,
@@ -16,7 +17,6 @@ import {
   makePodiumRoofGrassMesh,
   type MeshArrays,
 } from './geometry'
-import { EAVE_BELOW_ROOF_M } from './plan'
 
 void useLoader
 
@@ -182,7 +182,8 @@ export function PodiumCourtDetail() {
   const scene = useThree((state) => state.scene)
   const roof = useMemo(() => makePodiumRoofGrassMesh(), [])
   const eastRoof = useMemo(() => makeEastRoofGrassMesh(), [])
-  const addonEave = useMemo(() => makeAddonEaveMesh(), [])
+  const services = useMemo(makeRoofServices, [])
+  const beds = useMemo(makeGardenBeds, [])
   const curb = useMemo(() => makeCourtCurbMesh(), [])
   const treads = useMemo(() => makeCourtTreadMesh(), [])
   const risers = useMemo(() => makeCourtRiserMesh(), [])
@@ -233,26 +234,23 @@ export function PodiumCourtDetail() {
 
   return (
     <group name="PodiumCourtDetail" visible={live}>
+      {grass && <mesh name="CourtGardenBeds" material={grass} receiveShadow><ArraysGeometry mesh={beds} /></mesh>}
       {grass && roofVisible ? (
         <mesh name="PodiumRoofGrass" material={grass} receiveShadow={true} castShadow={true}>
           <ArraysGeometry mesh={roof} />
         </mesh>
       ) : null}
-      {grass ? (
+      {grass && roofVisible ? (
         <mesh name="EastRoofGrass" material={grass} receiveShadow={true} castShadow={true}>
           <ArraysGeometry mesh={eastRoof} />
         </mesh>
       ) : null}
-      {eave ? (
-        <mesh
-          name="PodiumSouthEave"
-          material={eave}
-          position={[0, PODIUM_HEIGHT_M - EAVE_BELOW_ROOF_M, 0]}
-          castShadow={true}
-          receiveShadow={true}
-        >
-          <ArraysGeometry mesh={addonEave} />
-        </mesh>
+      {eave && wall && grass && roofVisible ? (
+        <group name="EastRoofServices">
+          <mesh material={eave} castShadow receiveShadow><ArraysGeometry mesh={services.parapet} /></mesh>
+          <mesh material={eave} castShadow receiveShadow><ArraysGeometry mesh={services.housings} /></mesh>
+          <mesh material={wall} castShadow receiveShadow><ArraysGeometry mesh={services.vents} /></mesh>
+        </group>
       ) : null}
       {paving ? (
         <mesh name="CourtyardCurb" material={paving} receiveShadow={true} castShadow={true}>

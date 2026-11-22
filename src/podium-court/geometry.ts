@@ -1,5 +1,6 @@
-import { courtyardHole, eastUpperOutline, outset, podiumFocus, podiumOutline, EAST_ROOF_M, PODIUM_HEIGHT_M } from '../scene/massing'
-import { PODIUM_SOUTH_ADDON } from '../scene/shell/rings'
+import { EAST_ROOF_SLAB_M } from '../data/levels'
+import { Earcut } from 'three/src/extras/Earcut.js'
+import { courtyardHole, eastUpperOutline, EAST_ROOF_M, PODIUM_HEIGHT_M } from '../scene/massing'
 import {
   COURT_CURB_HEIGHT_M,
   COURT_CURB_WIDTH_M,
@@ -19,8 +20,7 @@ import {
   COURT_STEP_TOP_Y_M,
   EAST_ROOF_GRASS_INSET_M,
   EAVE_HEIGHT_M,
-  EAVE_OUTSET_M,
-  ROOF_GRASS_INSET_M,
+  EAVE_BELOW_ROOF_M,
   ROOF_GRASS_THICKNESS_M,
   courtStepInset,
   courtStepRiseM,
@@ -87,109 +87,28 @@ function normalizeNormals(mesh: MeshArrays) {
   }
 }
 
-function area2(points: Array<[number, number]>): number {
-  let sum = 0
-  const n = points.length
-  for (let i = 0; i < n; i += 1) {
-    const [x1, z1] = points[i] ?? [0, 0]
-    const [x2, z2] = points[(i + 1) % n] ?? [0, 0]
-    sum += x1 * z2 - x2 * z1
-  }
-  return sum
-}
+type Ring = Array<[number, number]>
 
-function isCCW(points: Array<[number, number]>): boolean {
-  return area2(points) > 0
-}
-
-function pointInTri(
-  px: number,
-  pz: number,
-  ax: number,
-  az: number,
-  bx: number,
-  bz: number,
-  cx: number,
-  cz: number,
-): boolean {
-  const s = (ax - cx) * (pz - cz) - (az - cz) * (px - cx)
-  const t = (bx - ax) * (pz - az) - (bz - az) * (px - ax)
-  if (s < 0 !== t < 0 && s !== 0 && t !== 0) return false
-  const d = (cx - bx) * (pz - bz) - (cz - bz) * (px - bx)
-  return d === 0 || d < 0 === s + t <= 0
-}
-
-/** 简单耳切。轮廓已在 plan.test 里保证不自交。 */
-function triangulate(points: Array<[number, number]>): number[] {
-  const n0 = points.length
-  if (n0 < 3) return []
-  const ccw = isCCW(points)
-  const idx: number[] = []
-  for (let i = 0; i < n0; i += 1) idx.push(i)
-  const faces: number[] = []
-  let guard = 0
-  while (idx.length > 3 && guard < n0 * n0) {
-    guard += 1
-    let cut = false
-    for (let i = 0; i < idx.length; i += 1) {
-      const prev = idx[(i + idx.length - 1) % idx.length] ?? 0
-      const curr = idx[i] ?? 0
-      const next = idx[(i + 1) % idx.length] ?? 0
-      const [ax, az] = points[prev] ?? [0, 0]
-      const [bx, bz] = points[curr] ?? [0, 0]
-      const [cx, cz] = points[next] ?? [0, 0]
-      const cross = (bx - ax) * (cz - az) - (bz - az) * (cx - ax)
-      if (ccw ? cross <= 1e-8 : cross >= -1e-8) continue
-      let inside = false
-      for (const other of idx) {
-        if (other === prev || other === curr || other === next) continue
-        const [px, pz] = points[other] ?? [0, 0]
-        if (pointInTri(px, pz, ax, az, bx, bz, cx, cz)) {
-          inside = true
-          break
-        }
-      }
-      if (inside) continue
-      if (ccw) faces.push(prev, curr, next)
-      else faces.push(prev, next, curr)
-      idx.splice(i, 1)
-      cut = true
-      break
-    }
-    if (!cut) break
-  }
-  if (idx.length === 3) {
-    const [a, b, c] = idx
-    if (a != null && b != null && c != null) {
-      if (ccw) faces.push(a, b, c)
-      else faces.push(a, c, b)
-    }
-  }
-  return faces
-}
-
-function addSlab(mesh: MeshArrays, points: Array<[number, number]>, y0: number, y1: number, cap: 'top' | 'both') {
+function addSlab(mesh: MeshArrays, points: Ring, y0: number, y1: number) {
+  // Earcut returns positive winding in XZ, which faces down in a Y-up scene.
+  const faces = Earcut.triangulate(points.flat())
   const top = points.map(([x, z]) => pushVertex(mesh, x, y1, z))
-  const faces = triangulate(points)
   for (let i = 0; i < faces.length; i += 3) {
-    addTriangle(mesh, top[faces[i] ?? 0] ?? 0, top[faces[i + 1] ?? 0] ?? 0, top[faces[i + 2] ?? 0] ?? 0)
+    addTriangle(mesh, top[faces[i]], top[faces[i + 2]], top[faces[i + 1]])
   }
-  if (cap === 'both' && Math.abs(y1 - y0) > 1e-4) {
-    const bottom = points.map(([x, z]) => pushVertex(mesh, x, y0, z))
-    for (let i = 0; i < faces.length; i += 3) {
-      addTriangle(mesh, bottom[faces[i] ?? 0] ?? 0, bottom[faces[i + 2] ?? 0] ?? 0, bottom[faces[i + 1] ?? 0] ?? 0)
-    }
-    const count = points.length
-    for (let i = 0; i < count; i += 1) {
-      const j = (i + 1) % count
-      const a = pushVertex(mesh, points[i]?.[0] ?? 0, y0, points[i]?.[1] ?? 0)
-      const b = pushVertex(mesh, points[j]?.[0] ?? 0, y0, points[j]?.[1] ?? 0)
-      const c = pushVertex(mesh, points[j]?.[0] ?? 0, y1, points[j]?.[1] ?? 0)
-      const d = pushVertex(mesh, points[i]?.[0] ?? 0, y1, points[i]?.[1] ?? 0)
-      addTriangle(mesh, a, b, c)
-      addTriangle(mesh, a, c, d)
-    }
-  }
+  const signedArea = points.reduce((sum, [x, z], i) => {
+    const next = points[(i + 1) % points.length]
+    return sum + x * next[1] - z * next[0]
+  }, 0)
+  addWall(mesh, signedArea > 0 ? points.slice().reverse() : points, y0, y1)
+}
+
+function topTriangle(mesh: MeshArrays, a: number, b: number, c: number) {
+  const p = mesh.positions
+  const dy = (p[b * 3 + 2] - p[a * 3 + 2]) * (p[c * 3] - p[a * 3]) -
+    (p[b * 3] - p[a * 3]) * (p[c * 3 + 2] - p[a * 3 + 2])
+  if (dy >= 0) addTriangle(mesh, a, b, c)
+  else addTriangle(mesh, a, c, b)
 }
 
 function addBand(mesh: MeshArrays, outer: Array<[number, number]>, inner: Array<[number, number]>, y: number, thickness: number) {
@@ -210,8 +129,8 @@ function addBand(mesh: MeshArrays, outer: Array<[number, number]>, inner: Array<
     const b = pushVertex(mesh, ox1, y1, oz1)
     const c = pushVertex(mesh, ix1, y1, iz1)
     const d = pushVertex(mesh, ix0, y1, iz0)
-    addTriangle(mesh, a, b, c)
-    addTriangle(mesh, a, c, d)
+    topTriangle(mesh, a, b, c)
+    topTriangle(mesh, a, c, d)
     if (thickness > 1e-4) {
       const e = pushVertex(mesh, ox0, y, oz0)
       const f = pushVertex(mesh, ox1, y, oz1)
@@ -242,19 +161,54 @@ function finish(mesh: MeshArrays): MeshArrays {
 }
 
 function addPodiumRoofGrass(mesh: MeshArrays) {
-  const focus = podiumFocus()
-  const main = offsetToward(podiumOutline(), ROOF_GRASS_INSET_M, focus)
-  const addonFocus = ringCentroid(PODIUM_SOUTH_ADDON)
-  const addon = offsetToward(PODIUM_SOUTH_ADDON, Math.min(ROOF_GRASS_INSET_M, 0.3), addonFocus)
-  addSlab(mesh, main, PODIUM_HEIGHT_M, PODIUM_HEIGHT_M + ROOF_GRASS_THICKNESS_M, 'both')
-  addSlab(mesh, addon, PODIUM_HEIGHT_M, PODIUM_HEIGHT_M + ROOF_GRASS_THICKNESS_M, 'both')
+  // The arcade has a pale metal roof. Planting is set back on its broad inner terrace.
+  const top = PODIUM_HEIGHT_M + EAVE_HEIGHT_M - EAVE_BELOW_ROOF_M
+  addSlab(mesh, [[5, 19], [22, 20.8], [35, 28], [46, 40], [49, 52],
+    [45, 42], [34, 31], [21, 24], [5, 21]], top, top + ROOF_GRASS_THICKNESS_M)
 }
 
 function addEastRoofGrass(mesh: MeshArrays) {
-  const outline = eastUpperOutline()
-  const focus = ringCentroid(outline)
-  const ring = offsetToward(outline, EAST_ROOF_GRASS_INSET_M, focus)
-  addSlab(mesh, ring, EAST_ROOF_M, EAST_ROOF_M + ROOF_GRASS_THICKNESS_M, 'both')
+  const roof = eastUpperOutline()
+  const right = Math.max(...roof.map(([x]) => x)) - EAST_ROOF_GRASS_INSET_M
+  const top = EAST_ROOF_SLAB_M + ROOF_GRASS_THICKNESS_M
+  addSlab(mesh, [[right - 4.2, 11], [right, 11], [right, 111],
+    [40.5, 111], [42.1, 107.6], [right - 4.2, 107.6]], EAST_ROOF_SLAB_M, top)
+  addSlab(mesh, [[38.8, 108], [54.9, 55.5], [58.2, 54.7], [42.5, 108]], EAST_ROOF_SLAB_M, top)
+  addSlab(mesh, [[57, 13], [92, 13], [92, 17], [60, 17], [60, 34], [57, 29]], EAST_ROOF_SLAB_M, top)
+}
+
+function rect(x: number, z: number, width: number, depth: number): Ring {
+  return [[x, z], [x + width, z], [x + width, z + depth], [x, z + depth]]
+}
+
+/** Two low service courts read separately from the perimeter planting in the aerial. */
+export function makeRoofServices() {
+  const housings = emptyMesh()
+  const vents = emptyMesh()
+  for (const [x, z, w, d] of [[67, 20, 22, 31], [54, 73, 30, 24]]) {
+    addSlab(housings, rect(x, z, w, d), EAST_ROOF_SLAB_M, EAST_ROOF_SLAB_M + 1.35)
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 2; col++) {
+        const vx = x + 2 + col * (w - 4) / 2
+        const vz = z + 2 + row * (d - 4) / 3
+        addSlab(vents, rect(vx, vz, 4.2, 3.2), EAST_ROOF_SLAB_M + 1.35, EAST_ROOF_SLAB_M + 1.95)
+      }
+    }
+  }
+  // Inner face and coping. The outer curtain already reaches the parapet datum.
+  const parapet = emptyMesh()
+  const ring = eastUpperOutline()
+  for (let i = 0; i < ring.length; i++) {
+    const [x, z] = ring[i]
+    const [endX, endZ] = ring[(i + 1) % ring.length]
+    const length = Math.hypot(endX - x, endZ - z)
+    if (length < 0.01) continue
+    const nx = (z - endZ) / length
+    const nz = (endX - x) / length
+    addSlab(parapet, [[x + nx * 0.03, z + nz * 0.03], [endX + nx * 0.03, endZ + nz * 0.03],
+      [endX + nx * 0.35, endZ + nz * 0.35], [x + nx * 0.35, z + nz * 0.35]], EAST_ROOF_SLAB_M, EAST_ROOF_M)
+  }
+  return { housings: finish(housings), vents: finish(vents), parapet: finish(parapet) }
 }
 
 export function makePodiumRoofGrassMesh(): MeshArrays {
@@ -277,12 +231,34 @@ export function makeRoofGrassMesh(): MeshArrays {
   return finish(mesh)
 }
 
-export function makeAddonEaveMesh(): MeshArrays {
-  const focus = podiumFocus()
-  const ring = outset(PODIUM_SOUTH_ADDON, EAVE_OUTSET_M, focus)
-  const y0 = 0
+// Planting islands from the public master plan. The space between them is
+// the existing paved walk, including the fork beside the sunken court.
+const gardenBeds: Ring[] = [
+  [[-38, 17], [-27, 26], [-5, 28], [-3, 41], [1, 54], [-11, 47], [-28, 38]],
+  [[-24, 42], [-9, 48], [1, 55], [1, 63], [-7, 72], [-15, 57]],
+  [[2, 69], [10, 69], [27, 77], [34, 87], [36, 105], [24, 96], [12, 85]],
+  [[-5, 80], [0, 74], [10, 85], [24, 99], [26, 111], [6, 112], [2, 102]],
+  [[17, 71], [37, 76], [38, 95], [32, 83]],
+  [[65, 109], [99, 109], [99, 115], [66, 115]],
+  [[104, 7], [110, 8], [110, 107], [104, 111]],
+]
+
+function roundedBed(points: Ring): Ring {
+  // Cut each corner twice to make the planted edges turn with the paths.
+  for (let pass = 0; pass < 2; pass++) {
+    const rounded: Ring = []
+    points.forEach(([x, z], i) => {
+      const [nx, nz] = points[(i + 1) % points.length]
+      rounded.push([0.8*x + 0.2*nx, 0.8*z + 0.2*nz], [0.2*x + 0.8*nx, 0.2*z + 0.8*nz])
+    })
+    points = rounded
+  }
+  return points
+}
+
+export function makeGardenBeds(): MeshArrays {
   const mesh = emptyMesh()
-  addSlab(mesh, ring, y0, EAVE_HEIGHT_M, 'both')
+  for (const bed of gardenBeds) addSlab(mesh, roundedBed(bed), 0.14, 0.33)
   return finish(mesh)
 }
 

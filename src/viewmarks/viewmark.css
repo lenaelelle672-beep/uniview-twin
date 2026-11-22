@@ -12,6 +12,21 @@
   overflow: auto;
 }
 
+.viewmark-row:not([open]) { width: auto; }
+.viewmark-row > summary {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  width: fit-content;
+  padding: 7px 11px;
+  border-radius: 6px;
+  background: #19344c;
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+}
+.viewmark-row[open] > * + * { margin-top: 5px; }
+
 .viewmark-dock {
   flex: none;
   width: 100%;

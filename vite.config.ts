@@ -221,14 +221,18 @@ import { Euler, LineBasicMaterial, Line, OctahedronGeometry, TorusGeometry, Sphe
 function stubTroikaUnicodeResolver(): Plugin {
   const stub =
     'function unicodeFontResolverClientFactory(){return{CodePointSet:function(){},clearCache:function(){},getFontsForString:function(text){return Promise.resolve({fontUrls:["/fonts/NotoSansSC-Regular-subset.woff"],chars:new Uint8Array(text.length)})}}}'
+  const factory = /function unicodeFontResolverClientFactory\(\)\{return function\(t\)\{/
   return {
     name: 'stub-troika-unicode-resolver',
     transform(code, id) {
       if (!id.includes('troika-three-text')) return null
       if (!code.includes('function unicodeFontResolverClientFactory()')) return null
+      if (!factory.test(code)) {
+        this.error('troika unicode resolver factory did not match the pinned troika-three-text shape')
+      }
       return {
         code: code.replace(
-          /function unicodeFontResolverClientFactory\(\)\{return function\(t\)\{/,
+          factory,
           `${stub};function __unusedUnicodeFontResolverClientFactory(){return function(t){`,
         ),
         map: null,
@@ -382,6 +386,10 @@ export default defineConfig({
         replacement: new URL('./src/scene/stage/unicodeFontResolverStub.js', import.meta.url).pathname,
       },
     ],
+  },
+  // 开发期依赖预构建绕过 transform；troika 必须经过上面的 resolver stub，不能请求 jsDelivr。
+  optimizeDeps: {
+    exclude: ['troika-three-text'],
   },
   server: {
     host: true,

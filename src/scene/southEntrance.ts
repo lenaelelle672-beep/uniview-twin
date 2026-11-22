@@ -18,7 +18,7 @@ export const SOUTH_CANOPY_T_M = 0.85
 export const SOUTH_CANOPY_DEPTH_M = 10.2
 export const SOUTH_CANOPY_BAY_INNER_M = 18.8
 export const SOUTH_CANOPY_PIER_W_M = 4.0
-export const SOUTH_CANOPY_EAST_MARGIN_M = 2.2
+export const SOUTH_CANOPY_WEST_MARGIN_M = 2.2
 export const SOUTH_CANOPY_PIER_DEPTH_M = 4.6
 export const SOUTH_CANOPY_STRIP_SPACING_M = 0.72
 export const SOUTH_CANOPY_STRIP_W_M = 0.05
@@ -62,9 +62,9 @@ export function southEntranceLayout(): SouthEntranceLayout {
   const upperSouthZ = Math.max(...upper.map(([, z]) => z))
   const lowerEastX = Math.max(...lowerSouth.map(([x]) => x))
   const lowerWestX = Math.min(...lowerSouth.map(([x]) => x))
-  const canopyEastX = lowerEastX - SOUTH_CANOPY_EAST_MARGIN_M
   const canopyWidth = SOUTH_CANOPY_BAY_INNER_M + SOUTH_CANOPY_PIER_W_M * 2
-  const canopyWestX = canopyEastX - canopyWidth
+  const canopyWestX = lowerWestX + SOUTH_CANOPY_WEST_MARGIN_M
+  const canopyEastX = canopyWestX + canopyWidth
   const canopyNorthZ = lowerSouthZ
   const canopySouthZ = lowerSouthZ + SOUTH_CANOPY_DEPTH_M
   const soffitY = SOUTH_CANOPY_SOFFIT_H_M

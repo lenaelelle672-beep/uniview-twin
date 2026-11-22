@@ -115,17 +115,6 @@ export const NORTH_WING_OUTLINE: Ring = [
   [57.0, 8.3],
 ]
 
-/** 塔楼南侧 3F 那一块（F03 shellOutline）。 */
-export const PODIUM_SOUTH_ADDON: Ring = [
-  [-25.3, 17.15],
-  [-25.21, 25.24],
-  [-1.51, 25.54],
-  [12.7, 28.84],
-  [21.36, 20.46],
-  [-3.55, 17.1],
-  [-21.68, 17.1],
-]
-
 export function ringBounds(ring: Ring) {
   let minX = Infinity
   let maxX = -Infinity

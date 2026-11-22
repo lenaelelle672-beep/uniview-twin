@@ -36,6 +36,7 @@ function facadeUv(): string {
 export function createCurtainMaterial(): MeshPhysicalMaterial {
   const grid = new Color('#3d5870')
   const strength = { value: 0.78 }
+  const daylight = { value: 1 }
   const material = new MeshPhysicalMaterial({
     color: '#4a4e52',
     metalness: 0.8,
@@ -45,20 +46,31 @@ export function createCurtainMaterial(): MeshPhysicalMaterial {
   })
   material.userData.grid = grid
   material.userData.strength = strength
+  material.userData.daylight = daylight
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uGrid = { value: grid }
     shader.uniforms.uLine = strength
-    injectPositionVarying(shader, 'uniform vec3 uGrid;\nuniform float uLine;')
+    shader.uniforms.uDayGlass = daylight
+    injectPositionVarying(shader, 'uniform vec3 uGrid;\nuniform float uLine;\nuniform float uDayGlass;')
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <opaque_fragment>',
       `#include <opaque_fragment>
        ${facadeUv()}
        vec2 fr = fract(guv / 1.4);
-       float vEdge = min(fr.x, 1.0 - fr.x);
-       float hEdge = min(fr.y, 1.0 - fr.y);
-       float vLine = 1.0 - smoothstep(0.032, 0.08, vEdge);
-       float hLine = 1.0 - smoothstep(0.05, 0.11, hEdge);
-       float line = max(vLine, hLine * 0.42);
+       vec2 edge = min(fr, 1.0 - fr);
+       vec2 aa = max(fwidth(guv / 1.4), vec2(0.002));
+       vec2 gasket = 1.0 - smoothstep(-0.5 * aa, 0.5 * aa + 0.025, edge);
+       float line = max(gasket.x, gasket.y * 0.25);
+       if (uDayGlass > 0.5) {
+         // Below the reflected skyline the glazing reads darker. Keep the local
+         // HDR visible at grazing angles and break up the reflection pane by pane.
+         vec3 ray = reflect(normalize(vTwinPos - cameraPosition), nrm);
+         float sky = smoothstep(-0.12, 0.30, ray.y + (vTwinPos.y - 40.0) / 220.0);
+         vec2 bay = floor(guv / vec2(1.4, 4.3));
+         float pane = fract(sin(dot(bay, vec2(12.9898, 78.233))) * 43758.55);
+         float variation = (pane - 0.5) * 0.21 * (1.0 - smoothstep(0.25, 1.0, aa.x));
+         gl_FragColor.rgb *= (0.23 + sky * 0.65 + variation);
+       }
        gl_FragColor.rgb = mix(gl_FragColor.rgb, uGrid, line * uLine);`,
     )
   }
@@ -120,7 +132,7 @@ export const finMaterial = new MeshStandardMaterial({
   metalness: 0.48,
   envMapIntensity: 0.42,
 })
-/** T140：东立面后衬玻璃。不用幕墙密格，避免中段和上段密肋读成同一面。 */
+/** 东立面单独调反射强度，沿用塔楼的玻璃分片和昼夜切换。 */
 export const eastFacadeGlassMaterial = new MeshStandardMaterial({
   name: '东立面玻璃',
   color: '#7d93a8',
@@ -128,6 +140,9 @@ export const eastFacadeGlassMaterial = new MeshStandardMaterial({
   metalness: 0.62,
   envMapIntensity: 1.2,
 })
+eastFacadeGlassMaterial.onBeforeCompile = curtainMaterial.onBeforeCompile
+eastFacadeGlassMaterial.customProgramCacheKey = curtainMaterial.customProgramCacheKey
+
 /** 弧形檐口铝板带。只赋给裙房那条带，避免把实体墙一起刷白。 */
 export const eaveMaterial = new MeshStandardMaterial({
   name: '檐口',
@@ -162,9 +177,8 @@ export const pavingMaterial = new MeshStandardMaterial({
   color: '#c5d0d8',
   roughness: 0.88,
   metalness: 0,
-  polygonOffset: true,
-  polygonOffsetFactor: -2,
-  polygonOffsetUnits: -2,
+  // The paving is already raised above the park. A slope bias here hides
+  // the planted beds at oblique camera angles.
 })
 export const deckMaterial = new MeshStandardMaterial({ color: '#d9d5cc', roughness: 0.88, metalness: 0 })
 export const roadMaterial = new MeshStandardMaterial({ color: '#2c2e3c', roughness: 0.94, metalness: 0.02 })
@@ -175,6 +189,7 @@ export const plinthMaterial = new MeshStandardMaterial({ color: '#8d8d8d', rough
 export function applySurfaceMode(mode: SurfaceMode) {
   const grid = curtainMaterial.userData.grid as Color
   const strength = curtainMaterial.userData.strength as { value: number }
+  curtainMaterial.userData.daylight.value = mode === 'day' ? 1 : 0
   if (mode === 'model') {
     curtainMaterial.color.set('#f2f3f4')
     curtainMaterial.metalness = 0.02
@@ -300,8 +315,8 @@ export function applySurfaceMode(mode: SurfaceMode) {
     finMaterial.metalness = 0.22
     finMaterial.roughness = 0.5
     finMaterial.envMapIntensity = 0.36
-    eastFacadeGlassMaterial.color.set('#7d93a8')
-    eastFacadeGlassMaterial.metalness = 0.62
+    eastFacadeGlassMaterial.color.set('#506b85')
+    eastFacadeGlassMaterial.metalness = 0.84
     eastFacadeGlassMaterial.roughness = 0.18
     eastFacadeGlassMaterial.envMapIntensity = 1.2
     eastFacadeGlassMaterial.emissive.set('#000000')

@@ -3,8 +3,8 @@ import type { Point } from './corridor'
 import { CorridorPeople } from './CorridorPeople'
 import { DeviceBadges } from './DeviceBadges'
 import { PeopleTextureSuspense } from './peopleTextureSuspense'
-import { RoomLabels } from './RoomLabels'
-import { WalkPaths } from './WalkPaths'
+import { RoomLabels } from './RoomLabels.tsx'
+import { WalkPaths } from './WalkPaths.tsx'
 import type { RoomLabel } from './roomLabels'
 
 // T136：石材分包跟这座晚加载入口走，不进 hardGate。模块自己还要再过 __twinReady 门。

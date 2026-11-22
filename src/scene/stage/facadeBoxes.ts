@@ -1,8 +1,9 @@
 import { floorSpec } from '../../data/floors'
+import { TOWER_BAND } from '../shell/facade'
 import { TOWER } from '../siteGeometry'
 
-/** 与 Tower.makeBand 同一条 0.78 m 层间带。高亮 #f7eedd 在这条带上最干净。 */
-export const HIGHLIGHT_BAND_M = 0.78
+/** 与塔楼外壳共用层间带高度。高亮 #f7eedd 在这条带上最干净。 */
+export const HIGHLIGHT_BAND_M = TOWER_BAND
 
 export function facadeBandY(elevation: number) {
   return elevation + HIGHLIGHT_BAND_M / 2

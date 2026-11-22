@@ -20,7 +20,7 @@ let shown = false
 
 function wanted(): boolean {
   due = podiumCourtDueLatched(due, window.__twinFirstFrameAt, performance.now())
-  return due
+  return due && window.__twinReady === true && window.__twinPrefetchAt != null
 }
 
 function commit(node: ReactNode, on: boolean): boolean {

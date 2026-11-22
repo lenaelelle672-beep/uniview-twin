@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { listFloorSpecs } from '../../data/floors'
+import { jointMaterial } from '../../scene/materials'
 import { TOWER_OUTLINE_OVERVIEW } from '../../scene/shell/rings'
 import { isFloorCurtainOpen, isFloorShellHidden } from '../../scene/stage/cut'
 import { useTwinStore } from '../../store/store'
@@ -53,17 +54,18 @@ function FloorFinRow({
   const opened = useTwinStore((state) => isFloorCurtainOpen(state.view, state.selectedFloor, id))
   if (hidden || opened) return null
   return (
-    <group>
+    <group name={`FloorFins-${id}`}>
       {TOWER_FIN_SPLIT.west.map((points, index) => (
         <FinRow
           key={`west-${index}`}
           points={points}
           spacing={TOWER_WEST_FIN_SPACING_M}
           y={elevation + height / 2}
-          height={height * 0.92}
+          height={height - 0.04}
           depth={TOWER_WEST_FIN_DEPTH_M}
           thickness={TOWER_WEST_FIN_THICKNESS_M}
           box
+          material={jointMaterial}
           outwardFrom={TOWER_FIN_FOCUS}
         />
       ))}
@@ -72,8 +74,12 @@ function FloorFinRow({
           key={`rest-${index}`}
           points={points}
           spacing={TOWER_FIN_SPACING_M}
+          box
+          depth={0.34}
+          thickness={0.10}
           y={elevation + height / 2}
-          height={height * 0.92}
+          height={height - 0.04}
+          material={jointMaterial}
           outwardFrom={TOWER_FIN_FOCUS}
         />
       ))}
@@ -81,7 +87,7 @@ function FloorFinRow({
   )
 }
 
-/** 挂在当前单盒外壳上。T133 合入后由架构师 VOID，再挂到新双片外壳。 */
+/** 两翼分层实例随各自的楼层展开。 */
 export function TowerFins() {
   const floors = useMemo(() => listFloorSpecs().filter((floor) => floor.level >= 1), [])
   return (

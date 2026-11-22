@@ -32,7 +32,7 @@ import {
   woodMaterial,
 } from './materials'
 import { DeskFlash } from './DeskFlash'
-import { FloorMultiOutlines, FocusedDeskOutlines } from './DeskOutline'
+import { FloorMultiOutlines, FocusedDeskOutlines } from './DeskOutline.tsx'
 import { FloorDecor } from './lazyFloorDecor'
 import { towerRoomLabels } from './roomLabels'
 import { InstancedSlots, Workstations } from './Workstations'

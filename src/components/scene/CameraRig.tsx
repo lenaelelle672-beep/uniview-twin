@@ -252,42 +252,36 @@ export function CameraRig({
     }
 
     if (!cam) {
-      const bounds = group ? collapsedBounds(group) : null
-      if (!bounds || bounds.isEmpty()) {
-        if (interrupted) noteRested()
-        return undefined
-      }
-      // 展开后顶层和屋面抬高 explodeOffset(FLOOR_COUNT - 1, 1)，框顶跟着抬，散开的楼层都进画面。
-      if (spread) bounds.max.y += explodeOffset(FLOOR_COUNT - 1, 1)
-      const fov = CAMERA_POSES.overview.fov
-      if (perspective.isPerspectiveCamera && perspective.fov !== fov) {
-        perspective.fov = fov
+      const pose = CAMERA_POSES.overview
+      if (perspective.isPerspectiveCamera && perspective.fov !== pose.fov) {
+        perspective.fov = pose.fov
         perspective.updateProjectionMatrix()
       }
-      const pose = CAMERA_POSES.overview
-      // fitToBox 把极角吸附到最近的 π/2。水平南立面会把下沉内壁切成一条缝。
-      // 先把最大极角收到南侧斜俯，让 fitToBox 按这个方向框住楼和场地，再放开限制。
-      const dip = 0.42
-      rig.maxPolarAngle = Math.PI / 2 - dip
-      void rig.setLookAt(
-        pose.position[0],
-        pose.position[1],
-        pose.position[2],
-        pose.target[0],
-        pose.target[1],
-        pose.target[2],
-        false,
-      )
-      // 展开后的框比 maxDistance 能框住的高。先放开最远距离让 fitToBox 算够，
-      // 再把这个距离当本次上限，否则每帧的限制会把相机拉回 maxDistance，顶层出画。
-      if (spread) rig.maxDistance = Infinity
-      void rig.fitToBox(bounds, false, {
-        paddingLeft: 6,
-        paddingRight: 6,
-        paddingTop: 8,
-        paddingBottom: 6,
-      })
-      if (spread) distanceCap.current = Math.max(CAMERA_LIMITS.maxDistance, rig.distance)
+
+      rig.maxDistance = Infinity
+      if (spread && group) {
+        const bounds = collapsedBounds(group)
+        bounds.max.y += explodeOffset(FLOOR_COUNT - 1, 1)
+        // fitToBox snaps to cardinal axes. Keep a downward angle on the spread floors.
+        const dip = 0.42
+        rig.maxPolarAngle = Math.PI / 2 - dip
+        void rig.setLookAt(...pose.position, ...pose.target, false)
+        void rig.fitToBox(bounds, false, {
+          paddingLeft: 6, paddingRight: 6, paddingTop: 8, paddingBottom: 6,
+        })
+      } else {
+        // Preserve the surveyed west aerial's azimuth when framing a narrow canvas.
+        const [x, y, z] = pose.target
+        const scale = Math.max(1, 1.55 / perspective.aspect)
+        rig.maxPolarAngle = Math.PI
+        void rig.setLookAt(
+          x + (pose.position[0] - x) * scale,
+          y + (pose.position[1] - y) * scale,
+          z + (pose.position[2] - z) * scale,
+          x, y, z, false,
+        )
+      }
+      distanceCap.current = Math.max(CAMERA_LIMITS.maxDistance, rig.distance)
       rig.maxDistance = distanceCap.current
       rig.maxPolarAngle = Math.PI
       rig.setBoundary(

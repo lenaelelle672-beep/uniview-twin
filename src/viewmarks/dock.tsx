@@ -206,12 +206,13 @@ function mount() {
   root?.unmount()
   root = createRoot(next)
   root.render(
-    <div className="viewmark-row">
+    <details className="viewmark-row">
+      <summary>图层与视角</summary>
       <Suspense fallback={null}>
         <LayerPanel />
       </Suspense>
       <ViewmarkDock />
-    </div>,
+    </details>,
   )
 }
 
