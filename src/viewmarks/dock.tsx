@@ -129,9 +129,11 @@ void import('../explode-progress/mount').then((mod) => {
   mod.mountExplodeProgress()
 })
 // T103：SimReady 试吃。整段在这条晚加载入口之后才 import，不进 hardGate / balancedFx。
-void import('../simready/mount').then((mod) => {
-  mod.mountSimReady()
-})
+if (new URLSearchParams(location.search).get('simready') === '1') {
+  void import('../simready/mount').then((mod) => {
+    mod.mountSimReady()
+  })
+}
 // T109：visualViewport 与 ResizeObserver。整段在这条晚加载入口之后才 import，不进 hardGate / balancedFx。
 void import('../visual-viewport/mount').then((mod) => {
   mod.mountVisualViewportHud()

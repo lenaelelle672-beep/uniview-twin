@@ -170,6 +170,14 @@ describe('URL 解析与回写', () => {
     expect(storeToSearch()).toBe('?q=perf')
   })
 
+  it('显式试用演示道具的参数在视图切换时保留', () => {
+    applySearchToStore('?q=balanced&simready=1')
+    useTwinStore.getState().enterFloor('F17')
+    expect(storeToSearch()).toBe('?view=floor&floor=F17&q=balanced&simready=1')
+    applySearchToStore('?q=balanced&simready=0')
+    expect(storeToSearch()).toBe('?q=balanced')
+  })
+
   it('?vp= 往返保留眼点和目标，非法串丢掉', () => {
     const vp: Viewpoint = {
       px: 24.1234,

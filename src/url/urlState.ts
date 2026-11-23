@@ -14,6 +14,7 @@ export interface UrlState {
   q?: QualityTier
   style?: Presentation
   keepDrawingBuffer?: boolean
+  simready?: boolean
   /** 已规范化的 `?vp=`。 */
   vp?: string
 }
@@ -24,6 +25,7 @@ function keepDrawingBufferFromSearch(search: string): boolean {
 
 /** 地址栏往返保留测试参数；不进 store，避免和画质/机位挂钩。 */
 let keepDrawingBufferFlag = typeof location !== 'undefined' && keepDrawingBufferFromSearch(location.search)
+let simreadyFlag: boolean | undefined
 
 function isViewMode(value: string): value is ViewMode {
   return (VIEW_MODES as readonly string[]).includes(value)
@@ -62,7 +64,8 @@ export function parseSearch(search: string): UrlState {
 
   if (params.get('style') === 'model') result.style = 'model'
 
-  if (keepDrawingBufferFromSearch(search)) result.keepDrawingBuffer = true
+  if (params.get('keepDrawingBuffer') === '1') result.keepDrawingBuffer = true
+  if (params.get('simready') === '1') result.simready = true
 
   const acceptedVp = acceptVp(params.get('vp'))
   if (acceptedVp) result.vp = acceptedVp
@@ -80,6 +83,7 @@ export function serializeUrl(state: UrlState): string {
     ['q', state.q],
     ['style', state.style === 'model' ? 'model' : undefined],
     ['keepDrawingBuffer', state.keepDrawingBuffer ? '1' : undefined],
+    ['simready', state.simready ? '1' : undefined],
     ['vp', state.vp],
   ]
   const query = parts
@@ -101,6 +105,7 @@ export function storeToSearch(): string {
     q: state.urlQuality ?? undefined,
     style: state.presentation === 'model' ? 'model' : undefined,
     keepDrawingBuffer: keepDrawingBufferFlag || undefined,
+    simready: simreadyFlag,
     vp: state.vp ?? undefined,
   })
 }
@@ -127,6 +132,7 @@ function rawParam(search: string, key: string): string | null {
 export function applySearchToStore(search: string) {
   keepDrawingBufferFlag = keepDrawingBufferFromSearch(search)
   const parsed = parseSearch(search)
+  simreadyFlag = parsed.simready
   const dataUrl = parsed.data ?? null
   const rawPos = rawParam(search, 'pos')
   const located = rawPos ? resolveWorkstationRef(rawPos) : null

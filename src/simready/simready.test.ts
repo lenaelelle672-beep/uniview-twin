@@ -32,9 +32,9 @@ describe('试吃摆位和署名', () => {
     expect(centers[2]).toBeGreaterThan(TASTE_ANCHOR.x)
   })
 
-  it('缺省打开，地址栏可以关掉', () => {
-    expect(tasteEnabled('')).toBe(true)
-    expect(tasteEnabled('?q=balanced')).toBe(true)
+  it('只有明确试用才开启演示道具', () => {
+    expect(tasteEnabled('')).toBe(false)
+    expect(tasteEnabled('?q=balanced')).toBe(false)
     expect(tasteEnabled('?simready=1')).toBe(true)
     expect(tasteEnabled('?simready=0')).toBe(false)
     expect(tasteEnabled('?q=perf&simready=off')).toBe(false)

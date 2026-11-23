@@ -9,9 +9,11 @@ import { discoverGridBindings } from '../src/grid/bindings'
  * 定稿后再把独立分包接回 dock。dock 自己在首帧约 2600ms 之后才加载。
  */
 export const SIMREADY_SOURCE_BLOCK = `// T103：SimReady 试吃。整段在这条晚加载入口之后才 import，不进 hardGate / balancedFx。
-void import('../simready/mount').then((mod) => {
-  mod.mountSimReady()
-})
+if (new URLSearchParams(location.search).get('simready') === '1') {
+  void import('../simready/mount').then((mod) => {
+    mod.mountSimReady()
+  })
+}
 `
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -131,7 +133,7 @@ export function simreadyAfterHash(): Plugin {
         this.error('T103：试吃分包没有把 MeshoptDecoder 和署名独立打出来')
       }
       bundle['assets/SimReadyTaste.js'] = asset('assets/SimReadyTaste.js', source)
-      dock.code += `\nvoid import("./SimReadyTaste.js").then((m)=>{m.mountSimReady()});\n`
+      dock.code += `\nif(new URLSearchParams(location.search).get("simready")==="1")void import("./SimReadyTaste.js").then((m)=>{m.mountSimReady()});\n`
     },
   }
 }

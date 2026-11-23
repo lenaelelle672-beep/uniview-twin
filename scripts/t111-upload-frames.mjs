@@ -115,7 +115,7 @@ async function main() {
   })
   page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`))
   await page.evaluateOnNewDocument(installProbe)
-  await page.goto(`${baseUrl}/?q=${quality}`, { waitUntil: 'load', timeout: 90_000 })
+  await page.goto(`${baseUrl}/?q=${quality}&simready=1`, { waitUntil: 'load', timeout: 90_000 })
   await page.waitForFunction(() => window.__twinReady === true, { timeout: 60_000 })
   if (dayNight === 'night') await page.evaluate(() => window.__twinSetDayNight?.('night'))
   await page.waitForFunction(

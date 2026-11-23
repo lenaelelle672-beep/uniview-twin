@@ -39,18 +39,11 @@ const fitted = new Map<string, Fitted>()
 const pending = new Map<string, Promise<Fitted>>()
 
 let started = false
-let override: boolean | null = null
 let on = false
 let mounted = 0
 let failed = 0
 let creditHost: HTMLElement | null = null
 const upload: MeshoptUploadStats = { textures: 0, geometries: 0, turns: 0, ms: 0 }
-
-function readOn(): boolean {
-  if (override !== null) return override
-  const search = typeof location === 'undefined' ? '' : location.search
-  return tasteEnabled(search)
-}
 
 function publish(): void {
   window.__twinSimReady = {
@@ -270,11 +263,15 @@ function paintCredit(): void {
   const toggle = host.querySelector<HTMLButtonElement>('[data-simready-toggle]')
   const about = host.querySelector<HTMLButtonElement>('[data-simready-about-toggle]')
   const panel = host.querySelector<HTMLElement>('[data-simready-panel]')
-  if (!toggle || !about || !panel) return
+  const credit = host.querySelector<HTMLElement>('[data-simready-credit]')
+  if (!toggle || !about || !panel || !credit) return
   const label = on ? (mounted > 0 ? '开' : '…') : '关'
   toggle.setAttribute('aria-pressed', String(on))
   toggle.textContent = `工业道具 ${label}`
   toggle.style.cssText = buttonStyle(on)
+  credit.hidden = !on
+  about.hidden = !on
+  if (!on) about.setAttribute('aria-expanded', 'false')
   const open = about.getAttribute('aria-expanded') === 'true'
   about.style.cssText = buttonStyle(open)
   panel.hidden = !open
@@ -319,8 +316,7 @@ function buildCredit(): HTMLElement {
   toggle.type = 'button'
   toggle.dataset.simreadyToggle = ''
   toggle.addEventListener('click', () => {
-    override = !readOn()
-    on = readOn()
+    on = !on
     publish()
     syncNode()
     paintCredit()
@@ -370,12 +366,11 @@ function ensureCredit(): void {
   paintCredit()
 }
 
-/** dock 晚加载之后调用。模型默认开，署名放在详情栏。 */
+/** 仅在主动试用时加载模型和详情栏署名。 */
 export function mountSimReady(): void {
-  if (typeof document === 'undefined') return
-  if (started) return
+  if (typeof document === 'undefined' || started || !tasteEnabled(location.search)) return
   started = true
-  on = readOn()
+  on = true
   publish()
   ensureCredit()
   syncNode()

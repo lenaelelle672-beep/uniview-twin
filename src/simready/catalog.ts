@@ -46,9 +46,7 @@ export function rowCenters(widths: readonly number[], gap: number, anchorX: numb
   })
 }
 
-/** 缺省打开。`?simready=0` 或 `off` 不请求 GLB。 */
+/** 只有 `?simready=1` 启用这组演示道具。 */
 export function tasteEnabled(search: string): boolean {
-  const query = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search)
-  const flag = query.get('simready')
-  return flag !== '0' && flag !== 'off'
+  return new URLSearchParams(search).get('simready') === '1'
 }
