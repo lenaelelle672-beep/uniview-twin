@@ -3,7 +3,7 @@ import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import { Object3D } from 'three/src/core/Object3D.js'
 import { type InstancedMesh, type Material, type Mesh, type Scene } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { PODIUM_HEIGHT_M } from '../scene/massing'
+import { EAST_ROOF_M, PODIUM_HEIGHT_M } from '../scene/massing'
 import { installMeshopt } from '../scene/meshopt'
 import {
   makeRoofServices,
@@ -185,6 +185,7 @@ export function PodiumCourtDetail() {
   const beds = useMemo(makeGardenBeds, [])
   const { curb, treads, risers, plants, shrubs } = useMemo(makeCourtLandscape, [])
   const [roofVisible, setRoofVisible] = useState(true)
+  const [eastRoofVisible, setEastRoofVisible] = useState(true)
   const [live, setLive] = useState(true)
   const [grass, setGrass] = useState<Material | undefined>(() =>
     materialOf(sceneRoot(scene).getObjectByName('Park') as Mesh | undefined),
@@ -202,7 +203,6 @@ export function PodiumCourtDetail() {
       materialOf(root.getObjectByName('CourtyardWall') as Mesh | undefined)
     )
   })
-  const lastCut = useRef<boolean | null>(null)
 
   useFrame(() => {
     const root = sceneRoot(scene)
@@ -221,11 +221,11 @@ export function PodiumCourtDetail() {
     const eaveMesh = root.getObjectByName('PodiumEave') as Mesh | undefined
     const planes = materialOf(eaveMesh)?.clippingPlanes
     const plane = planes && planes.length > 0 ? planes[0] : null
-    const showRoof = !plane || (plane.constant ?? 0) >= PODIUM_HEIGHT_M
-    if (lastCut.current !== showRoof) {
-      lastCut.current = showRoof
-      setRoofVisible(showRoof)
-    }
+    const elevation = plane?.constant ?? Infinity
+    const showPodiumRoof = elevation >= PODIUM_HEIGHT_M
+    const showEastRoof = elevation >= EAST_ROOF_M
+    if (showPodiumRoof !== roofVisible) setRoofVisible(showPodiumRoof)
+    if (showEastRoof !== eastRoofVisible) setEastRoofVisible(showEastRoof)
   })
 
   return (
@@ -236,14 +236,15 @@ export function PodiumCourtDetail() {
           <ArraysGeometry mesh={roof} />
         </mesh>
       ) : null}
-      {grass && roofVisible ? (
+      {grass && eastRoofVisible ? (
         <mesh name="EastRoofGrass" material={grass} receiveShadow={true} castShadow={true}>
           <ArraysGeometry mesh={eastRoof} />
         </mesh>
       ) : null}
-      {eave && wall && grass && roofVisible ? (
+      {eave && wall && paving && grass && eastRoofVisible ? (
         <group name="EastRoofServices">
           <mesh material={eave} castShadow receiveShadow><ArraysGeometry mesh={services.parapet} /></mesh>
+          <mesh material={paving} receiveShadow><ArraysGeometry mesh={services.pads} /></mesh>
           <mesh material={eave} castShadow receiveShadow><ArraysGeometry mesh={services.housings} /></mesh>
           <mesh material={wall} castShadow receiveShadow><ArraysGeometry mesh={services.vents} /></mesh>
         </group>

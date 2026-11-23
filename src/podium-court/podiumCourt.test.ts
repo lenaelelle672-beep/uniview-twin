@@ -139,11 +139,13 @@ describe('T134 裙房檐口、屋顶绿化和下沉庭院', () => {
   })
 
   it('设备基座和通风设备落在屋面上，种植带顶面从鸟瞰可见', () => {
-    const { housings, vents, parapet } = makeRoofServices()
-    expect(meshBounds(housings).minY).toBe(EAST_ROOF_SLAB_M)
+    const { pads, housings, vents, parapet } = makeRoofServices()
+    expect(meshBounds(pads).minY).toBeCloseTo(EAST_ROOF_SLAB_M, 5)
+    expect(meshBounds(housings).minY).toBeCloseTo(meshBounds(pads).maxY, 5)
     expect(meshBounds(parapet).maxY).toBe(EAST_ROOF_M)
-    expect(meshBounds(vents).minY).toBeCloseTo(meshBounds(housings).maxY, 5)
-    for (const mesh of [makePodiumRoofGrassMesh(), makeEastRoofGrassMesh(), housings, vents]) {
+    expect(meshBounds(vents).minY).toBeGreaterThan(meshBounds(housings).minY)
+    expect(meshBounds(vents).maxY - meshBounds(housings).maxY).toBeCloseTo(0.12, 5)
+    for (const mesh of [makePodiumRoofGrassMesh(), makeEastRoofGrassMesh(), pads, housings, vents]) {
       const top = meshBounds(mesh).maxY
       const topNormals = mesh.indices.filter(i => mesh.positions[i * 3 + 1] === top && mesh.normals[i * 3 + 1] !== 0)
       expect(topNormals.length).toBeGreaterThan(0)

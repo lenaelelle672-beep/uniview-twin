@@ -114,27 +114,41 @@ function addEastRoofGrass(mesh: MeshArrays) {
   const roof = eastUpperOutline()
   const right = Math.max(...roof.map(([x]) => x)) - EAST_ROOF_GRASS_INSET_M
   const top = EAST_ROOF_SLAB_M + ROOF_GRASS_THICKNESS_M
-  addSlab(mesh, [[right - 4.2, 11], [right, 11], [right, 111],
-    [40.5, 111], [42.1, 107.6], [right - 4.2, 107.6]], EAST_ROOF_SLAB_M, top)
-  addSlab(mesh, [[38.8, 108], [54.9, 55.5], [58.2, 54.7], [42.5, 108]], EAST_ROOF_SLAB_M, top)
-  addSlab(mesh, [[57, 13], [92, 13], [92, 17], [60, 17], [60, 34], [57, 29]], EAST_ROOF_SLAB_M, top)
+  addSlab(mesh, [[right - 3, 11.8], [right, 11.8], [right, 110.2],
+    [41.9, 110.2], [44.2, 103.4], [right - 3, 103.4]], EAST_ROOF_SLAB_M, top)
+  addSlab(mesh, [[40.4, 106], [57.2, 52], [60, 52], [43.6, 106]], EAST_ROOF_SLAB_M, top)
+  addSlab(mesh, [[58, 12.2], [93, 12.2], [93, 16.6], [61, 16.6], [61, 32], [58, 28]], EAST_ROOF_SLAB_M, top)
+  addSlab(mesh, [[60, 53], [75, 53], [75, 58.5], [58.5, 58.5]], EAST_ROOF_SLAB_M, top)
 }
 
 function rect(x: number, z: number, width: number, depth: number): Ring {
   return [[x, z], [x + width, z], [x + width, z + depth], [x, z + depth]]
 }
 
-/** Two low service courts read separately from the perimeter planting in the aerial. */
+/** Low equipment banks sit on individual pads along the planted roof margin. */
 export function makeRoofServices() {
+  const pads = emptyMesh()
   const housings = emptyMesh()
   const vents = emptyMesh()
-  for (const [x, z, w, d] of [[67, 20, 22, 31], [54, 73, 30, 24]]) {
-    addSlab(housings, rect(x, z, w, d), EAST_ROOF_SLAB_M, EAST_ROOF_SLAB_M + 1.35)
-    for (let row = 0; row < 3; row++) {
-      for (let col = 0; col < 2; col++) {
-        const vx = x + 2 + col * (w - 4) / 2
-        const vz = z + 2 + row * (d - 4) / 3
-        addSlab(vents, rect(vx, vz, 4.2, 3.2), EAST_ROOF_SLAB_M + 1.35, EAST_ROOF_SLAB_M + 1.95)
+  const roof = EAST_ROOF_SLAB_M
+  const padTop = roof + 0.18
+  const banks = [
+    [59, 18, 21, 12], [62, 34, 15, 13],
+    [62, 63, 17, 10], [54, 76, 24, 15], [50, 94, 26, 8],
+  ]
+  for (const [x, z, width, depth] of banks) {
+    addSlab(pads, rect(x, z, width, depth), roof, padTop)
+    const columns = Math.floor((width - 2) / 5)
+    const rows = depth >= 12 ? 2 : 1
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < columns; col++) {
+        const vx = x + 1.3 + col * (width - 2) / columns
+        const vz = z + 1.3 + row * (depth - 2) / rows
+        const high = (row + col) % 3 === 0
+        const top = padTop + (high ? 1.45 : 0.82)
+        const length = high ? 3.9 : 3.25
+        addSlab(housings, rect(vx, vz, length, 2.7), padTop, top)
+        addSlab(vents, rect(vx + 0.3, vz + 0.36, length - 0.6, 1.98), top, top + 0.12)
       }
     }
   }
@@ -151,7 +165,7 @@ export function makeRoofServices() {
     addSlab(parapet, [[x + nx * 0.03, z + nz * 0.03], [endX + nx * 0.03, endZ + nz * 0.03],
       [endX + nx * 0.35, endZ + nz * 0.35], [x + nx * 0.35, z + nz * 0.35]], EAST_ROOF_SLAB_M, EAST_ROOF_M)
   }
-  return { housings: finish(housings), vents: finish(vents), parapet: finish(parapet) }
+  return { pads: finish(pads), housings: finish(housings), vents: finish(vents), parapet: finish(parapet) }
 }
 
 export function makePodiumRoofGrassMesh(): MeshArrays {

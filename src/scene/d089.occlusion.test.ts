@@ -6,6 +6,7 @@ import {
   CURVED_RND_ROOF_M,
   EAST_GRILLE_BOTTOM_M,
   EAST_PARAPET_TOP_M,
+  TOWER_PARAPET_TOP_M,
   towerRow,
 } from '../data/levels'
 import { eastUpperOutline, eastWall, podiumOutline } from './massing'
@@ -53,12 +54,21 @@ describe('D089 east 机位与弧形裙房', () => {
     expect(podium.maxX).toBeLessThan(eastWall().faceX - 1)
   })
 
-  it('east 相机到弧形裙房屋面的射线被 8F 上层网格挡住', () => {
-    const pose = CAMERA_POSES.east
-    expect(pose.position).toEqual([290, 45, 60])
-    expect(pose.target).toEqual([103, 45, 60])
-    expect(pose.fov).toBe(60)
+  it('东侧街景机位在行人视高，研发中心遮住塔楼的大部分高度', () => {
+    const { position: [x, y, z], target } = CAMERA_POSES.east
+    const wall = eastWall()
+    expect(y).toBeGreaterThan(1.4)
+    expect(y).toBeLessThan(2.1)
+    expect(z).toBeGreaterThan(wall.northZ)
+    expect(z).toBeLessThan(wall.southWallZ)
+    expect(target[2]).toBe(z)
+    const eastRoofSlope = (EAST_PARAPET_TOP_M - y) / (x - wall.faceX)
+    const crownSlope = (TOWER_PARAPET_TOP_M - y) / (x - 30)
+    expect(crownSlope).toBeGreaterThan(eastRoofSlope)
+    expect(crownSlope).toBeLessThan(eastRoofSlope * 1.24)
+  })
 
+  it('东侧高位视线到裙房屋面仍被研发中心上层网格挡住', () => {
     const upper = extrudeUp(eastUpperOutline(), EAST_PARAPET_TOP_M - EAST_GRILLE_BOTTOM_M)
     upper.translate(0, EAST_GRILLE_BOTTOM_M, 0)
     const eastMesh = new Mesh(upper)
@@ -78,7 +88,7 @@ describe('D089 east 机位与弧形裙房', () => {
       [20, CURVED_RND_ROOF_M, 40],
     ]
 
-    const origin = new Vector3(...pose.position)
+    const origin = new Vector3(290, 45, 60)
     const hits = samples.map((point) => {
       const target = new Vector3(...point)
       const direction = target.clone().sub(origin).normalize()

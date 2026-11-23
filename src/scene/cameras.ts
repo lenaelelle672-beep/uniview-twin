@@ -21,8 +21,8 @@ export const CAMERA_POSES: Record<CameraId | 'overview', CameraPose> = {
   p2f001: { position: [260, 48, -120], target: [45, 42, 58], fov: 36 },
   p2f002: { position: [190, 64, 145], target: [-18, 50, 2], fov: 42 },
   p2f003: { position: [-140, 50, 206], target: [44, 56, 38], fov: 40 },
-  // 平视，正对研发中心东立面朝正西。研发中心占画面宽约三分之一、居中，塔楼在它右后方，前景是东侧道路和绿地。
-  east: { position: [290, 45, 60], target: [103, 45, 60], fov: 60 },
+  // 从东侧道路对照街拍，低机位使后方塔楼只在研发中心顶上露出双顶冠。
+  east: { position: [164, 1.7, 61], target: [103, 22, 61], fov: 71 },
 }
 
 export const CAMERA_LIMITS = {
