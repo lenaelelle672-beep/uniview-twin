@@ -66,6 +66,7 @@ export function DetailPanel() {
         {cam && <p className="panel-hint">固定机位 {cam}</p>}
         {!focusedDeskId && !focusedDeviceId && <p className="panel-note">选择工位后，这里显示人员和设备。</p>}
       </div>
+      <div data-simready-credit-slot="" />
     </aside>
   )
 }

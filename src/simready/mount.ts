@@ -255,12 +255,11 @@ function syncNode(): void {
 function buttonStyle(active: boolean): string {
   return [
     'font:inherit',
-    'font-size:12px',
-    'color:#fff',
-    'background:' + (active ? '#14532d' : 'transparent'),
-    'border:1px solid rgba(255,255,255,.4)',
-    'border-radius:999px',
-    'padding:3px 8px',
+    'color:#122033',
+    'background:' + (active ? '#e0efe6' : '#fff'),
+    'border:1px solid #8aa0b8',
+    'border-radius:6px',
+    'padding:4px 8px',
     'cursor:pointer',
   ].join(';')
 }
@@ -281,51 +280,17 @@ function paintCredit(): void {
   panel.hidden = !open
 }
 
-function placeCredit(host: HTMLElement): void {
-  const stage = document.querySelector('.stage')
-  const detail = document.querySelector('.detail-panel')
-  const stageBox = stage?.getBoundingClientRect()
-  const narrow = stageBox == null || stageBox.width < 560
-  if (narrow && detail) {
-    if (host.parentElement !== document.body) document.body.append(host)
-    const box = detail.getBoundingClientRect()
-    host.style.position = 'fixed'
-    host.style.left = `${box.left + 8}px`
-    host.style.right = 'auto'
-    host.style.top = 'auto'
-    host.style.bottom = `${Math.max(8, window.innerHeight - box.bottom + 8)}px`
-    host.style.width = `${Math.max(120, box.width - 16)}px`
-    host.style.zIndex = '6'
-    return
-  }
-  const parent = stage ?? document.body
-  if (host.parentElement !== parent) parent.append(host)
-  host.style.position = 'absolute'
-  host.style.left = 'auto'
-  host.style.right = '156px'
-  host.style.top = 'auto'
-  host.style.bottom = '16px'
-  host.style.width = 'min(260px, calc(100% - 180px))'
-  host.style.zIndex = '6'
-}
-
 function buildCredit(): HTMLElement {
   const host = document.createElement('aside')
   host.dataset.simreadyAbout = ''
   host.setAttribute('aria-label', '关于 NVIDIA SimReady')
   host.style.cssText = [
-    'position:absolute',
-    'z-index:6',
-    'right:156px',
-    'bottom:16px',
-    'width:min(260px, calc(100% - 180px))',
-    'padding:8px 10px',
-    'border-radius:10px',
-    'background:rgba(12,35,64,.9)',
-    'color:#fff',
+    'padding:10px',
+    'border-top:1px solid #c6d4e0',
+    'background:#f4f8fc',
+    'color:#30485d',
     'font-size:12px',
     'line-height:1.45',
-    'box-shadow:0 6px 18px rgba(16,32,51,.2)',
   ].join(';')
 
   const credit = document.createElement('p')
@@ -338,14 +303,14 @@ function buildCredit(): HTMLElement {
   source.target = '_blank'
   source.rel = 'noreferrer noopener'
   source.textContent = 'NVIDIA SimReady'
-  source.style.color = '#9fd0ff'
+  source.style.color = '#15598f'
   const convert = document.createElement('a')
   convert.dataset.simreadyConvert = ''
   convert.href = COMMUNITY_CONVERT_URL
   convert.target = '_blank'
   convert.rel = 'noreferrer noopener'
   convert.textContent = 'community convert'
-  convert.style.color = '#9fd0ff'
+  convert.style.color = '#15598f'
   credit.append(source, '（经 ', convert, '），署名 NVIDIA。')
 
   const row = document.createElement('div')
@@ -363,7 +328,7 @@ function buildCredit(): HTMLElement {
   const about = document.createElement('button')
   about.type = 'button'
   about.dataset.simreadyAboutToggle = ''
-  about.setAttribute('aria-expanded', 'true')
+  about.setAttribute('aria-expanded', 'false')
   about.setAttribute('aria-controls', 'simready-about-panel')
   about.textContent = '关于'
   about.addEventListener('click', () => {
@@ -376,6 +341,7 @@ function buildCredit(): HTMLElement {
   const panel = document.createElement('div')
   panel.id = 'simready-about-panel'
   panel.dataset.simreadyPanel = ''
+  panel.hidden = true
   panel.style.marginTop = '6px'
   const english = document.createElement('p')
   english.dataset.simreadyEnglish = ''
@@ -385,12 +351,9 @@ function buildCredit(): HTMLElement {
   local.href = ATTRIBUTION_HREF
   local.target = '_blank'
   local.rel = 'noreferrer noopener'
-  local.textContent = 'ATTRIBUTION-CC-BY.md'
-  local.style.color = '#9fd0ff'
-  const note = document.createElement('p')
-  note.style.cssText = 'margin:4px 0 0'
-  note.textContent = '只试吃这 4 个道具，不下载整套 SimReady。'
-  panel.append(english, local, note)
+  local.textContent = '模型署名与许可'
+  local.style.color = '#15598f'
+  panel.append(english, local)
 
   host.append(credit, row, panel)
   host.dataset.creditZh = CREDIT_ZH
@@ -398,12 +361,16 @@ function buildCredit(): HTMLElement {
 }
 
 function ensureCredit(): void {
-  if (!creditHost) creditHost = buildCredit()
-  placeCredit(creditHost)
+  if (creditHost?.isConnected) return
+  const slot = document.querySelector<HTMLElement>('[data-simready-credit-slot]')
+  if (!slot) return
+  creditHost ??= buildCredit()
+  slot.style.cssText = 'margin-top:auto;flex:none;max-height:50%;overflow:auto'
+  slot.append(creditHost)
   paintCredit()
 }
 
-/** dock 晚加载之后调用。默认开，署名始终留在画面上。 */
+/** dock 晚加载之后调用。模型默认开，署名放在详情栏。 */
 export function mountSimReady(): void {
   if (typeof document === 'undefined') return
   if (started) return
@@ -412,5 +379,5 @@ export function mountSimReady(): void {
   publish()
   ensureCredit()
   syncNode()
-  window.setInterval(ensureCredit, 400)
+  new MutationObserver(ensureCredit).observe(document.body, { childList: true, subtree: true })
 }
