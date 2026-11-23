@@ -191,6 +191,9 @@ export function makeRoofGrassMesh(): MeshArrays {
 // Planting islands from the public master plan. The space between them is
 // the existing paved walk, including the fork beside the sunken court.
 const gardenBeds: Ring[] = [
+  [[-57, -23], [-41, -23], [-35, -18], [-35, -7], [-41, -11], [-55, -11]],
+  [[-54, -6], [-47, -5], [-40, 0], [-39, 11], [-42, 19], [-48, 15], [-53, 7]],
+  [[-31, 18.5], [-23, 18.5], [-17, 21], [-21, 22.5], [-29, 22]],
   [[-38, 17], [-27, 26], [-5, 28], [-3, 41], [1, 54], [-11, 47], [-28, 38]],
   [[-24, 42], [-9, 48], [1, 55], [1, 63], [-7, 72], [-15, 57]],
   [[2, 69], [10, 69], [27, 77], [34, 87], [36, 105], [24, 96], [12, 85]],

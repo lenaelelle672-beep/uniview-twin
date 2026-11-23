@@ -214,7 +214,7 @@ export interface Ribbon {
   halfWidth: number
 }
 
-/** 规划路、月明路、东侧路、西南沿红线路的中心线和半宽。转角与南入口见 nearfieldLawn。 */
+/** 规划路、月明路、东侧主路的中心线和半宽。西侧弧形路与南入口见 nearfieldLawn。 */
 export function roadRibbons(): Ribbon[] {
   const northCenterY = (NORTH_ROAD.yCurbNorth + NORTH_ROAD.yCurbSouth) / 2
   const northHalf = Math.abs(NORTH_ROAD.yCurbSouth - NORTH_ROAD.yCurbNorth) / 2 / PT_PER_M
@@ -228,8 +228,6 @@ export function roadRibbons(): Ribbon[] {
     { a: pageToWorld(1000, 2116.22), b: pageToWorld(3014.16, 2116.22), halfWidth: 8 },
     // 东侧路：总平面西缘 2846.04、东缘 3014.16。
     { a: pageToWorld(2930.1, 367.3), b: pageToWorld(2930.1, 2116.22), halfWidth: 10.12 },
-    // 西南红线外缘路，总平面 0.72 两缘中线。
-    { a: pageToWorld(1535.8, 1573.6), b: pageToWorld(1606.1, 1859.95), halfWidth: 6 },
   ]
 }
 

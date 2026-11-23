@@ -153,6 +153,7 @@ function CourtyardShrubRing({
             refs.current[index] = node
           }}
           args={[mesh.geometry, mesh.material, placements.length]}
+          userData={{ twinTreeLod: true }}
           castShadow={true}
           receiveShadow={true}
           frustumCulled={false}

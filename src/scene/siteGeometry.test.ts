@@ -85,7 +85,7 @@ describe('总平面图轮廓换算', () => {
   it('规划路、月明路和东侧路都有路面，斑马线成组', () => {
     const roads = roadRibbons()
     const sidewalks = sidewalkRibbons()
-    expect(roads).toHaveLength(4)
+    expect(roads).toHaveLength(3)
     expect(sidewalks).toHaveLength(roads.length)
     // 规划路仍在场地北侧
     expect(roads[0].halfWidth).toBeGreaterThan(4)
