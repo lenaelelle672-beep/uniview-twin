@@ -72,7 +72,7 @@ export function parseSearch(search: string): UrlState {
 
 export function serializeUrl(state: UrlState): string {
   const parts: Array<[string, string | undefined]> = [
-    ['view', state.view && state.view !== 'building' ? state.view : undefined],
+    ['view', state.view === 'building' && !state.pos ? undefined : state.view],
     ['floor', state.floor],
     ['pos', state.pos],
     ['cam', state.cam],
@@ -91,10 +91,11 @@ export function serializeUrl(state: UrlState): string {
 
 export function storeToSearch(): string {
   const state = useTwinStore.getState()
+  const desk = state.focusedDeskId ? resolveWorkstationRef(state.focusedDeskId) : null
   return serializeUrl({
     view: state.view,
     floor: state.selectedFloor ?? undefined,
-    pos: state.focusedDeskId ?? undefined,
+    pos: desk && desk.floorId === state.selectedFloor ? desk.deskId : undefined,
     cam: state.cam ?? undefined,
     data: state.dataUrl ?? undefined,
     q: state.urlQuality ?? undefined,
@@ -129,11 +130,14 @@ export function applySearchToStore(search: string) {
   const dataUrl = parsed.data ?? null
   const rawPos = rawParam(search, 'pos')
   const located = rawPos ? resolveWorkstationRef(rawPos) : null
+  const view = parsed.view ?? 'building'
+  // 省略 view 的工位直达链接仍然进单层。显式总览和蓝图只恢复选中工位。
+  const flyToDesk = !parsed.view || view === 'floor'
   if (typeof window !== 'undefined') window.__vpH = false
   useTwinStore.setState({
-    view: parsed.view ?? 'building',
-    selectedFloor: parsed.floor ?? (parsed.view === 'floor' ? located?.floorId ?? DEFAULT_FLOOR_ID : null),
-    focusedDeskId: null,
+    view,
+    selectedFloor: located?.floorId ?? parsed.floor ?? (view === 'floor' ? DEFAULT_FLOOR_ID : null),
+    focusedDeskId: flyToDesk ? null : located?.deskId ?? null,
     focusedDeviceId: null,
     posNotice: rawPos && !located ? invalidPosMessage(rawPos) : null,
     cam: parsed.cam ?? null,
@@ -147,7 +151,7 @@ export function applySearchToStore(search: string) {
     status: dataUrl && !isLocalDataPath(dataUrl) ? 'error' : useTwinStore.getState().status,
     vp: null,
   })
-  if (located) {
+  if (located && flyToDesk) {
     useTwinStore.getState().focusDevice({ floor: located.floorId, deskId: located.deskId })
   }
   if (parsed.vp) {

@@ -153,8 +153,9 @@ export const createViewSlice: StateCreator<TwinStore, [], [], ViewSlice> = (set,
     if (next !== quality) set({ quality: next })
   },
   setSelectedFloor: (selectedFloor) => {
-    if (selectedFloor === null && get().view === 'floor') return
-    set({ selectedFloor })
+    const { view, selectedFloor: currentFloor } = get()
+    if (selectedFloor === currentFloor || (selectedFloor === null && view === 'floor')) return
+    set({ selectedFloor, focusedDeskId: null, focusedDeviceId: null })
   },
   setHoveredFloor: (hoveredFloor) => set({ hoveredFloor }),
   setFocusedDeskId: (focusedDeskId) => set({ focusedDeskId }),

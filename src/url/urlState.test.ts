@@ -93,6 +93,34 @@ describe('URL 解析与回写', () => {
     expect(parseSearch(storeToSearch()).data).toBe('/sample.json')
   })
 
+  it('从工位返回总览后，重新打开链接仍在总览并保留工位详情', () => {
+    applySearchToStore('?pos=F12-66&q=balanced')
+    useTwinStore.getState().exitFloor()
+    const saved = storeToSearch()
+    expect(saved).toBe('?view=building&floor=F12&pos=F12-66&q=balanced')
+    resetTwinStore()
+    applySearchToStore(saved)
+    expect(useTwinStore.getState()).toMatchObject({
+      view: 'building', selectedFloor: 'F12', focusedDeskId: 'F12-66', focusSeq: 0,
+    })
+    expect(storeToSearch()).toBe(saved)
+  })
+
+  it('蓝图工位链接回到对应图纸；换楼层时清掉上层工位', () => {
+    applySearchToStore('?view=blueprint&floor=F12')
+    useTwinStore.getState().selectDesk('F12-66')
+    const saved = storeToSearch()
+    expect(saved).toBe('?view=blueprint&floor=F12&pos=F12-66')
+    resetTwinStore()
+    applySearchToStore(saved)
+    expect(useTwinStore.getState()).toMatchObject({
+      view: 'blueprint', selectedFloor: 'F12', focusedDeskId: 'F12-66', focusSeq: 0,
+    })
+    useTwinStore.getState().setSelectedFloor('F4')
+    expect(useTwinStore.getState()).toMatchObject({ selectedFloor: 'F4', focusedDeskId: null })
+    expect(storeToSearch()).toBe('?view=blueprint&floor=F4')
+  })
+
   it('单层链接缺省或无效楼层时回写一层，显式楼层和工位仍优先', () => {
     applySearchToStore('?view=floor&q=balanced')
     expect(storeToSearch()).toBe('?view=floor&floor=F1&q=balanced')
