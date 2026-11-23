@@ -277,6 +277,9 @@ describe('楼层和视图切换', () => {
     expect(box.calls).toBe(1)
     useTwinStore.getState().setSelectedFloor('F8')
     expect(box.calls).toBe(1)
+    useTwinStore.getState().setSelectedFloor(null)
+    expect(box.calls).toBe(1)
+    expect(useTwinStore.getState().selectedFloor).toBe('F8')
     useTwinStore.getState().setSelectedFloor('F9')
     expect(box.calls).toBe(2)
     expect(useTwinStore.getState().selectedFloor).toBe('F9')
@@ -319,6 +322,16 @@ describe('楼层和视图切换', () => {
     expect(box.calls).toBe(0)
     expect(useTwinStore.getState()).toMatchObject({ view: 'floor', selectedFloor: 'B1' })
     expect(floorViewTransitionProbe()).toMatchObject({ supported: false, instants: 1, last: 'instant' })
+  })
+
+  it('没有楼层号的单层书签落到一层，重复打开不触发楼层切换', () => {
+    const box = useApi()
+    const bookmark = { token: 'saved', view: 'floor' as const, floor: null, cam: null }
+    useTwinStore.getState().showViewpoint(bookmark)
+    expect(box.calls).toBe(1)
+    expect(useTwinStore.getState()).toMatchObject({ view: 'floor', selectedFloor: 'F1' })
+    useTwinStore.getState().showViewpoint(bookmark)
+    expect(box.calls).toBe(1)
   })
 
   it('减少动效时立刻切，不调用 API', () => {

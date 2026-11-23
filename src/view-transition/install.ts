@@ -3,6 +3,7 @@
  * 总览里只选中一层、悬停、爆炸、昼夜、画质、机位都不走这里。
  * 那些仍交给原来的写入。镜头阻尼不在这条分包里。
  */
+import { DEFAULT_FLOOR_ID } from '../data/floors'
 import { useTwinStore } from '../store/store'
 import type { CameraId, ViewMode } from '../types'
 import { runDomViewTransition, viewTransitionSupported, type DomViewTransitionKind } from './run'
@@ -172,7 +173,7 @@ export function installFloorViewTransition(): void {
 
   const setSelectedFloor = (floorId: string | null) => {
     const state = useTwinStore.getState()
-    const changes = state.view === 'floor' && state.selectedFloor !== floorId
+    const changes = state.view === 'floor' && floorId !== null && state.selectedFloor !== floorId
     if (!changes) {
       orig.setSelectedFloor(floorId)
       return
@@ -198,7 +199,8 @@ export function installFloorViewTransition(): void {
 
   const showViewpoint = (next: ViewpointPatch) => {
     const state = useTwinStore.getState()
-    const changes = state.view !== next.view || state.selectedFloor !== next.floor
+    const floor = next.floor ?? (next.view === 'floor' ? DEFAULT_FLOOR_ID : null)
+    const changes = state.view !== next.view || state.selectedFloor !== floor
     if (!changes) {
       orig.showViewpoint(next)
       return

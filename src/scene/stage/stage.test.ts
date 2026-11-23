@@ -143,6 +143,27 @@ describe('enterFloor / exitFloor', () => {
     resetTwinStore()
   })
 
+  it('工具栏打开单层时默认一层，已选楼层优先', () => {
+    const { setView, setSelectedFloor } = useTwinStore.getState()
+    setView('floor')
+    expect(useTwinStore.getState()).toMatchObject({ view: 'floor', selectedFloor: 'F1' })
+    setView('building')
+    setSelectedFloor('B1')
+    setView('floor')
+    expect(useTwinStore.getState()).toMatchObject({ view: 'floor', selectedFloor: 'B1' })
+  })
+
+  it('切到另一楼层时清除上一层工位和设备的焦点', () => {
+    const { focusDevice, enterFloor } = useTwinStore.getState()
+    focusDevice({ floor: 'F12', deskId: 'F12-66', deviceId: 'F12-66-PC' })
+    enterFloor('F12')
+    expect(useTwinStore.getState().focusedDeskId).toBe('F12-66')
+    enterFloor('F2')
+    expect(useTwinStore.getState()).toMatchObject({
+      view: 'floor', selectedFloor: 'F2', focusedDeskId: null, focusedDeviceId: null,
+    })
+  })
+
   it('进入楼层切到单层，返回总览时保留选中层', () => {
     useTwinStore.getState().enterFloor('F12')
     expect(useTwinStore.getState().view).toBe('floor')

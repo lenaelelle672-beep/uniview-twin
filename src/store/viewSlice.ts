@@ -1,6 +1,6 @@
 import { startTransition } from 'react'
 import type { StateCreator } from 'zustand'
-import { isFloorId } from '../data/floors'
+import { DEFAULT_FLOOR_ID, isFloorId } from '../data/floors'
 import type { CameraId, DayNight, QualityTier, ViewMode } from '../types'
 import type { TwinStore } from './types'
 
@@ -111,8 +111,13 @@ export const createViewSlice: StateCreator<TwinStore, [], [], ViewSlice> = (set,
   vp: null,
   vpSeq: 0,
   setView: (view) => {
-    if (get().view === view) return
+    const { view: currentView, selectedFloor } = get()
+    if (currentView === view) return
     releaseHeldViewpoint()
+    if (view === 'floor') {
+      set(dropped({ view, selectedFloor: selectedFloor ?? DEFAULT_FLOOR_ID }))
+      return
+    }
     startTransition(() => set(dropped({ view })))
   },
   setExploded: (exploded) => {
@@ -147,7 +152,10 @@ export const createViewSlice: StateCreator<TwinStore, [], [], ViewSlice> = (set,
     const next = QUALITY_ORDER[Math.min(index + 1, QUALITY_ORDER.length - 1)]
     if (next !== quality) set({ quality: next })
   },
-  setSelectedFloor: (selectedFloor) => set({ selectedFloor }),
+  setSelectedFloor: (selectedFloor) => {
+    if (selectedFloor === null && get().view === 'floor') return
+    set({ selectedFloor })
+  },
   setHoveredFloor: (hoveredFloor) => set({ hoveredFloor }),
   setFocusedDeskId: (focusedDeskId) => set({ focusedDeskId }),
   selectDesk: (deskId) => {
@@ -183,7 +191,13 @@ export const createViewSlice: StateCreator<TwinStore, [], [], ViewSlice> = (set,
     // 跟 focusDevice 一样同步切 view。startTransition 会把进层让给首屏预取，
     // ready 后 500ms 双击时镜头要等那一轮画完才动。
     releaseHeldViewpoint()
-    set(dropped({ view: 'floor', selectedFloor: floorId }))
+    set(
+      dropped({
+        view: 'floor',
+        selectedFloor: floorId,
+        ...(selectedFloor !== floorId && { focusedDeskId: null, focusedDeviceId: null }),
+      }),
+    )
   },
   exitFloor: () => {
     if (get().view !== 'floor') return
@@ -217,7 +231,7 @@ export const createViewSlice: StateCreator<TwinStore, [], [], ViewSlice> = (set,
       vp: token,
       vpSeq: state.vpSeq + 1,
       view,
-      selectedFloor: floor,
+      selectedFloor: floor ?? (view === 'floor' ? DEFAULT_FLOOR_ID : null),
       cam,
       focusedDeskId: pos === undefined ? state.focusedDeskId : pos,
       focusedDeviceId: pos === undefined || pos === state.focusedDeskId ? state.focusedDeviceId : null,

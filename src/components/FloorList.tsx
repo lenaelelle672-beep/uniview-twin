@@ -31,8 +31,9 @@ export function FloorList({ open }: FloorListProps) {
   useLayoutEffect(() => {
     return () => {
       if (pendingSelect.current != null) clearTimeout(pendingSelect.current)
+      pendingSelect.current = null
     }
-  }, [])
+  }, [view])
 
   useLayoutEffect(() => {
     if (!open || !selectedFloor || !listRef.current) return
@@ -61,8 +62,12 @@ export function FloorList({ open }: FloorListProps) {
               aria-label={`${floor.id} ${floor.name}，告警 ${floor.alarmCount}，离线 ${floor.offlineCount}`}
               aria-pressed={selected}
               onClick={() => {
-                // D253：单击只选中。双击的第一下先不画总览高亮，避免挡住进层。
                 if (floor.id !== 'B1') void loadFloorPlan(floor.id)
+                if (view === 'floor') {
+                  enterFloor(floor.id)
+                  return
+                }
+                // D253：总览单击只选中。双击的第一下先不画高亮，避免挡住进层。
                 if (pendingSelect.current != null) clearTimeout(pendingSelect.current)
                 pendingSelect.current = setTimeout(() => {
                   pendingSelect.current = null

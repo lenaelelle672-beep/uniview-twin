@@ -9,6 +9,7 @@ import {
 
 export const TOWER_WIDTH_M = 27
 export const TOWER_DEPTH_M = 67
+export const DEFAULT_FLOOR_ID = 'F1'
 export { FLOOR_HEIGHT_B1_M }
 export const FLOOR_HEIGHT_F1_M = towerRow('F1').storey_m
 export const FLOOR_HEIGHT_TYPICAL_M = towerRow('F4').storey_m

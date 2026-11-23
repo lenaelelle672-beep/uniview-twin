@@ -1,6 +1,6 @@
 import type { Presentation } from '../store/viewSlice'
 import { CAMERA_IDS, QUALITY_TIERS, VIEW_MODES, type CameraId, type QualityTier, type ViewMode } from '../types'
-import { isFloorId } from '../data/floors'
+import { DEFAULT_FLOOR_ID, isFloorId } from '../data/floors'
 import { isLocalDataPath } from '../data/adapters'
 import { invalidPosMessage, resolveWorkstationRef } from '../locate/ref'
 import { useTwinStore } from '../store/store'
@@ -132,7 +132,7 @@ export function applySearchToStore(search: string) {
   if (typeof window !== 'undefined') window.__vpH = false
   useTwinStore.setState({
     view: parsed.view ?? 'building',
-    selectedFloor: parsed.floor ?? null,
+    selectedFloor: parsed.floor ?? (parsed.view === 'floor' ? located?.floorId ?? DEFAULT_FLOOR_ID : null),
     focusedDeskId: null,
     focusedDeviceId: null,
     posNotice: rawPos && !located ? invalidPosMessage(rawPos) : null,

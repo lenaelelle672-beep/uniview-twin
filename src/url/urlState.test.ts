@@ -93,6 +93,17 @@ describe('URL 解析与回写', () => {
     expect(parseSearch(storeToSearch()).data).toBe('/sample.json')
   })
 
+  it('单层链接缺省或无效楼层时回写一层，显式楼层和工位仍优先', () => {
+    applySearchToStore('?view=floor&q=balanced')
+    expect(storeToSearch()).toBe('?view=floor&floor=F1&q=balanced')
+    applySearchToStore('?view=floor&floor=F99')
+    expect(storeToSearch()).toBe('?view=floor&floor=F1')
+    applySearchToStore('?view=floor&floor=B1')
+    expect(storeToSearch()).toBe('?view=floor&floor=B1')
+    applySearchToStore('?view=floor&pos=F12-66')
+    expect(storeToSearch()).toBe('?view=floor&floor=F12&pos=F12-66')
+  })
+
   it('style=model 往返，缺省和其他取值不写入', () => {
     expect(parseSearch('?style=model&q=balanced')).toEqual({ style: 'model', q: 'balanced' })
     expect(parseSearch('?style=night')).toEqual({})
