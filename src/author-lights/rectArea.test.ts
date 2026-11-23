@@ -17,6 +17,7 @@ import {
   RECT_AREA_SHARED_KEYS,
   RECT_AREA_SOURCE_BLOCK,
   discoverRectAreaShared,
+  rectAreaAfterHash,
 } from '../../scripts/rectAreaPlugin'
 
 function read(path: string): string {
@@ -146,7 +147,10 @@ describe('面光分包', () => {
     const pkg = JSON.parse(read('../../package.json')) as { dependencies: Record<string, string> }
 
     expect(dock).toContain(RECT_AREA_SOURCE_BLOCK)
-    expect(dock.replace(RECT_AREA_SOURCE_BLOCK, '')).toMatch(/mountAuthorHelpers\(\)\n\}\)\n\nconst LayerPanel/)
+    const transform = rectAreaAfterHash().transform
+    if (typeof transform !== 'function') throw new Error('面光缺少 dock 构建转换')
+    const result = Reflect.apply(transform, {}, [dock, '/src/viewmarks/dock.tsx'])
+    expect(result.code).toBe(dock.replace(RECT_AREA_SOURCE_BLOCK, ''))
     expect(dock.replace(RECT_AREA_SOURCE_BLOCK, '')).not.toMatch(/author-lights|RectArea|mountRectAreaLights/)
     expect(dock.indexOf('demoEdit')).toBe(-1)
     expect(RECT_AREA_DOCK_BOOT.indexOf('demoEdit")==="1"')).toBeLessThan(RECT_AREA_DOCK_BOOT.indexOf('import("./RectAreaMount.js")'))

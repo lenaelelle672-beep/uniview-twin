@@ -1,31 +1,13 @@
 import { EAST_ROOF_SLAB_M } from '../data/levels'
 import { Earcut } from 'three/src/extras/Earcut.js'
-import { courtyardHole, eastUpperOutline, EAST_ROOF_M, PODIUM_HEIGHT_M } from '../scene/massing'
+import { eastUpperOutline, EAST_ROOF_M, PODIUM_HEIGHT_M } from '../scene/massing'
+import { ARC_CENTER_PAGE, PLAZA_INNER_M, PLAZA_OUTER_M, PLAZA_START_DEG } from '../scene/plan'
+import { pageToWorld } from '../scene/scale'
+import { COURT_DEPTH_M } from '../scene/siteGeometry'
 import {
-  COURT_CURB_HEIGHT_M,
-  COURT_CURB_WIDTH_M,
-  COURT_CURB_Y_M,
-  COURT_DEPTH_M,
-  COURT_PLANT_BAND_WIDTH_M,
-  COURT_PLANT_INNER_GAP_M,
-  COURT_PLANT_INNER_LIFT_M,
-  COURT_PLANT_INNER_WIDTH_M,
-  COURT_PLANT_LIFT_M,
-  COURT_PLANT_MARGIN_M,
-  COURT_SHRUB_INNER_COUNT,
-  COURT_SHRUB_INNER_SCALE,
-  COURT_SHRUB_OUTER_COUNT,
-  COURT_SHRUB_OUTER_SCALE,
-  COURT_STEP_COUNT,
-  COURT_STEP_TOP_Y_M,
-  EAST_ROOF_GRASS_INSET_M,
-  EAVE_HEIGHT_M,
-  EAVE_BELOW_ROOF_M,
-  ROOF_GRASS_THICKNESS_M,
-  courtStepInset,
-  courtStepRiseM,
-  offsetToward,
-  ringCentroid,
+  COURT_CURB_HEIGHT_M, COURT_CURB_WIDTH_M, COURT_CURB_Y_M, COURT_STAIR_SECTORS,
+  COURT_STEP_TOP_Y_M, COURT_TERRACE_COUNT, COURT_TREAD_DEPTH_M, RISERS_PER_FLIGHT,
+  EAST_ROOF_GRASS_INSET_M, EAVE_HEIGHT_M, EAVE_BELOW_ROOF_M, ROOF_GRASS_THICKNESS_M,
 } from './plan'
 
 export interface MeshArrays {
@@ -89,7 +71,7 @@ function normalizeNormals(mesh: MeshArrays) {
 
 type Ring = Array<[number, number]>
 
-function addSlab(mesh: MeshArrays, points: Ring, y0: number, y1: number) {
+function addSlab(mesh: MeshArrays, points: Ring, y0: number, y1: number, sides = mesh) {
   // Earcut returns positive winding in XZ, which faces down in a Y-up scene.
   const faces = Earcut.triangulate(points.flat())
   const top = points.map(([x, z]) => pushVertex(mesh, x, y1, z))
@@ -100,46 +82,7 @@ function addSlab(mesh: MeshArrays, points: Ring, y0: number, y1: number) {
     const next = points[(i + 1) % points.length]
     return sum + x * next[1] - z * next[0]
   }, 0)
-  addWall(mesh, signedArea > 0 ? points.slice().reverse() : points, y0, y1)
-}
-
-function topTriangle(mesh: MeshArrays, a: number, b: number, c: number) {
-  const p = mesh.positions
-  const dy = (p[b * 3 + 2] - p[a * 3 + 2]) * (p[c * 3] - p[a * 3]) -
-    (p[b * 3] - p[a * 3]) * (p[c * 3 + 2] - p[a * 3 + 2])
-  if (dy >= 0) addTriangle(mesh, a, b, c)
-  else addTriangle(mesh, a, c, b)
-}
-
-function addBand(mesh: MeshArrays, outer: Array<[number, number]>, inner: Array<[number, number]>, y: number, thickness: number) {
-  const count = Math.min(outer.length, inner.length)
-  if (count < 3) return
-  const y1 = y + thickness
-  for (let i = 0; i < count; i += 1) {
-    const j = (i + 1) % count
-    const ox0 = outer[i]?.[0] ?? 0
-    const oz0 = outer[i]?.[1] ?? 0
-    const ox1 = outer[j]?.[0] ?? 0
-    const oz1 = outer[j]?.[1] ?? 0
-    const ix0 = inner[i]?.[0] ?? 0
-    const iz0 = inner[i]?.[1] ?? 0
-    const ix1 = inner[j]?.[0] ?? 0
-    const iz1 = inner[j]?.[1] ?? 0
-    const a = pushVertex(mesh, ox0, y1, oz0)
-    const b = pushVertex(mesh, ox1, y1, oz1)
-    const c = pushVertex(mesh, ix1, y1, iz1)
-    const d = pushVertex(mesh, ix0, y1, iz0)
-    topTriangle(mesh, a, b, c)
-    topTriangle(mesh, a, c, d)
-    if (thickness > 1e-4) {
-      const e = pushVertex(mesh, ox0, y, oz0)
-      const f = pushVertex(mesh, ox1, y, oz1)
-      const g = pushVertex(mesh, ix1, y, iz1)
-      const h = pushVertex(mesh, ix0, y, iz0)
-      addTriangle(mesh, e, h, g)
-      addTriangle(mesh, e, g, f)
-    }
-  }
+  addWall(sides, signedArea > 0 ? points.slice().reverse() : points, y0, y1)
 }
 
 function addWall(mesh: MeshArrays, ring: Array<[number, number]>, y0: number, y1: number) {
@@ -262,74 +205,27 @@ export function makeGardenBeds(): MeshArrays {
   return finish(mesh)
 }
 
-export function makeCourtCurbMesh(): MeshArrays {
-  const ring = courtyardHole()
-  const focus = ringCentroid(ring)
-  const outer = offsetToward(ring, -COURT_CURB_WIDTH_M / 2, focus)
-  const inner = offsetToward(ring, COURT_CURB_WIDTH_M / 2, focus)
-  const mesh = emptyMesh()
-  addBand(mesh, outer, inner, COURT_CURB_Y_M, COURT_CURB_HEIGHT_M)
-  addWall(mesh, outer, COURT_CURB_Y_M, COURT_CURB_Y_M + COURT_CURB_HEIGHT_M)
-  addWall(mesh, inner, COURT_CURB_Y_M, COURT_CURB_Y_M + COURT_CURB_HEIGHT_M)
-  return finish(mesh)
+const [courtX, courtZ] = pageToWorld(...ARC_CENTER_PAGE)
+const upperLandingEnd = PLAZA_INNER_M + 0.66
+const lowerLandingStart = PLAZA_OUTER_M - 2.8
+const flightRun = (lowerLandingStart - upperLandingEnd) / COURT_TERRACE_COUNT
+const rise = (COURT_STEP_TOP_Y_M + COURT_DEPTH_M) / (COURT_TERRACE_COUNT * RISERS_PER_FLIGHT)
+const [northStair, southStair] = COURT_STAIR_SECTORS
+const gardens = [[PLAZA_START_DEG, northStair[0]], [northStair[1], southStair[0]], [southStair[1], 0]]
+
+function polarPoint(radius: number, degrees: number): [number, number] {
+  const angle = degrees * Math.PI / 180
+  return [courtX + radius * Math.cos(angle), courtZ + radius * Math.sin(angle)]
 }
 
-export function makeCourtTreadMesh(): MeshArrays {
-  const ring = courtyardHole()
-  const focus = ringCentroid(ring)
-  const rise = courtStepRiseM()
-  const mesh = emptyMesh()
-  for (let i = 0; i < COURT_STEP_COUNT; i += 1) {
-    const outer = offsetToward(ring, courtStepInset(i), focus)
-    const inner = offsetToward(ring, courtStepInset(i + 1), focus)
-    const y = COURT_STEP_TOP_Y_M - i * rise
-    addBand(mesh, outer, inner, y - 0.06, 0.06)
-  }
-  return finish(mesh)
-}
+// A shared set of arc vertices keeps the continuous landings flush with every step.
+const courtAngles = [...new Set([
+  ...Array.from({ length: 28 }, (_, i) => -3 * i), ...northStair, ...southStair,
+])].sort((a, b) => a - b)
 
-export function makeCourtRiserMesh(): MeshArrays {
-  const ring = courtyardHole()
-  const focus = ringCentroid(ring)
-  const rise = courtStepRiseM()
-  const mesh = emptyMesh()
-  for (let i = 0; i < COURT_STEP_COUNT; i += 1) {
-    const inner = offsetToward(ring, courtStepInset(i + 1), focus)
-    const y1 = COURT_STEP_TOP_Y_M - i * rise
-    const y0 = i === COURT_STEP_COUNT - 1 ? -COURT_DEPTH_M : COURT_STEP_TOP_Y_M - (i + 1) * rise
-    addWall(mesh, inner, y0, y1)
-  }
-  return finish(mesh)
-}
-
-function courtPlantBandInsets() {
-  const outerStart = courtStepInset(COURT_STEP_COUNT) + COURT_PLANT_MARGIN_M
-  const outerEnd = outerStart + COURT_PLANT_BAND_WIDTH_M
-  const innerStart = outerEnd + COURT_PLANT_INNER_GAP_M
-  const innerEnd = innerStart + COURT_PLANT_INNER_WIDTH_M
-  return { outerStart, outerEnd, innerStart, innerEnd }
-}
-
-export function makeCourtPlantMesh(): MeshArrays {
-  const ring = courtyardHole()
-  const focus = ringCentroid(ring)
-  const inset = courtPlantBandInsets()
-  const mesh = emptyMesh()
-  addBand(
-    mesh,
-    offsetToward(ring, inset.outerStart, focus),
-    offsetToward(ring, inset.outerEnd, focus),
-    -COURT_DEPTH_M,
-    COURT_PLANT_LIFT_M,
-  )
-  addBand(
-    mesh,
-    offsetToward(ring, inset.innerStart, focus),
-    offsetToward(ring, inset.innerEnd, focus),
-    -COURT_DEPTH_M,
-    COURT_PLANT_INNER_LIFT_M,
-  )
-  return finish(mesh)
+function sector(inner: number, outer: number, start: number, end: number): Ring {
+  const angles = [start, ...courtAngles.filter(a => a > start && a < end), end]
+  return [...angles.map(a => polarPoint(outer, a)), ...angles.reverse().map(a => polarPoint(inner, a))]
 }
 
 export interface CourtShrubPlacement {
@@ -338,81 +234,63 @@ export interface CourtShrubPlacement {
   z: number
   rotY: number
   scale: number
-  /** 外圈用 hi、内圈用 lo，都在晚载模块里实例化，不重开行道树 LOD 组件。 */
   asset: 'lo' | 'hi'
 }
 
-function ringPerimeter(points: Array<[number, number]>): number {
-  let sum = 0
-  const n = points.length
-  for (let i = 0; i < n; i += 1) {
-    const [x0, z0] = points[i] ?? [0, 0]
-    const [x1, z1] = points[(i + 1) % n] ?? [0, 0]
-    sum += Math.hypot(x1 - x0, z1 - z0)
+// Each flight meets the continuous curved landing at the foot of its seven risers.
+// Both stair aisles descend from the park edge towards the B1 facade (drawings 01/05, photo 14).
+export function makeCourtLandscape() {
+  const curb = emptyMesh()
+  const treads = emptyMesh()
+  const risers = emptyMesh()
+  const plants = emptyMesh()
+  const shrubs: CourtShrubPlacement[] = []
+  const halfCurb = COURT_CURB_WIDTH_M / 2
+  function coping(points: Ring) {
+    addSlab(curb, points, COURT_CURB_Y_M, COURT_CURB_Y_M + COURT_CURB_HEIGHT_M)
   }
-  return sum
-}
+  for (const [start, end] of gardens) coping(sector(PLAZA_INNER_M - halfCurb, PLAZA_INNER_M + halfCurb, start, end))
+  coping(sector(PLAZA_OUTER_M - halfCurb, PLAZA_OUTER_M + halfCurb, PLAZA_START_DEG, 0))
+  for (const angle of [PLAZA_START_DEG, 0]) {
+    coping(sector(PLAZA_INNER_M, PLAZA_OUTER_M, angle - 0.33, angle + 0.33))
+  }
 
-function sampleRing(points: Array<[number, number]>, count: number): Array<[number, number]> {
-  if (count <= 0 || points.length < 2) return []
-  const total = ringPerimeter(points)
-  if (total < 1e-6) return []
-  const step = total / count
-  const samples: Array<[number, number]> = []
-  let travelled = 0
-  let edgeIndex = 0
-  let nextAt = 0
-  const n = points.length
-  while (samples.length < count && edgeIndex < n * 2) {
-    const i = edgeIndex % n
-    const j = (i + 1) % n
-    const x0 = points[i]?.[0] ?? 0
-    const z0 = points[i]?.[1] ?? 0
-    const x1 = points[j]?.[0] ?? 0
-    const z1 = points[j]?.[1] ?? 0
-    const edge = Math.hypot(x1 - x0, z1 - z0)
-    if (edge > 1e-8) {
-      while (samples.length < count && nextAt <= travelled + edge + 1e-9) {
-        const t = (nextAt - travelled) / edge
-        samples.push([x0 + (x1 - x0) * t, z0 + (z1 - z0) * t])
-        nextAt += step
+  addSlab(treads, sector(PLAZA_INNER_M - 0.04, upperLandingEnd, PLAZA_START_DEG, 0),
+    COURT_STEP_TOP_Y_M - rise, COURT_STEP_TOP_Y_M, risers)
+  for (let level = 0; level < COURT_TERRACE_COUNT; level++) {
+    const inner = upperLandingEnd + level * flightRun
+    const outer = inner + flightRun
+    const topY = COURT_STEP_TOP_Y_M - level * RISERS_PER_FLIGHT * rise
+    const landingY = topY - RISERS_PER_FLIGHT * rise
+    const landingRadius = inner + (RISERS_PER_FLIGHT - 1) * COURT_TREAD_DEPTH_M
+    // The landing spans both ends so the planted terraces can be approached from either stair.
+    const end = level === COURT_TERRACE_COUNT - 1 ? PLAZA_OUTER_M : outer
+    addSlab(treads, sector(landingRadius, end, PLAZA_START_DEG, 0),
+      landingY - rise, landingY + (level === COURT_TERRACE_COUNT - 1 ? 0.015 : 0), risers)
+    for (const [start, stop] of COURT_STAIR_SECTORS) {
+      for (let step = 0; step < RISERS_PER_FLIGHT - 1; step++) {
+        const r = inner + step * COURT_TREAD_DEPTH_M
+        const y = topY - (step + 1) * rise
+        addSlab(treads, sector(r, r + COURT_TREAD_DEPTH_M, start, stop), y - rise, y, risers)
       }
     }
-    travelled += edge
-    edgeIndex += 1
+    for (const [start, stop] of gardens) {
+      const rimY = topY + 0.095
+      addSlab(treads, sector(inner, landingRadius, start, stop), landingY, rimY, risers)
+      const inside = sector(inner + 0.13, landingRadius - 0.13, start + 0.4, stop - 0.4)
+      addSlab(plants, inside, rimY, rimY + 0.08)
+      const length = (stop - start) * Math.PI / 180 * inner
+      const count = Math.max(1, Math.floor(length / 1.8))
+      for (let i = 0; i < count; i++) {
+        const angle = start + (stop - start) * (i + 0.5) / count
+        const [x, z] = polarPoint((inner + landingRadius) / 2, angle)
+        const tree = level % 2 === 1 && (i + level) % 7 === 2
+        shrubs.push({ x, z, y: rimY + 0.08, rotY: level * 0.83 + i * 2.4,
+          scale: tree ? 0.54 : 0.29 + (i % 3) * 0.043, asset: tree ? 'hi' : 'lo' })
+      }
+    }
   }
-  return samples
-}
-
-/** 下沉庭院两圈矮树/灌木：外圈略高，内圈略矮。落在已有草带上。 */
-export function makeCourtShrubPlacements(): CourtShrubPlacement[] {
-  const ring = courtyardHole()
-  const focus = ringCentroid(ring)
-  const inset = courtPlantBandInsets()
-  const outerMid = offsetToward(ring, (inset.outerStart + inset.outerEnd) / 2, focus)
-  const innerMid = offsetToward(ring, (inset.innerStart + inset.innerEnd) / 2, focus)
-  const placements: CourtShrubPlacement[] = []
-  sampleRing(outerMid, COURT_SHRUB_OUTER_COUNT).forEach(([x, z], i) => {
-    placements.push({
-      x,
-      y: -COURT_DEPTH_M + COURT_PLANT_LIFT_M,
-      z,
-      rotY: i * 1.7,
-      scale: COURT_SHRUB_OUTER_SCALE,
-      asset: 'hi',
-    })
-  })
-  sampleRing(innerMid, COURT_SHRUB_INNER_COUNT).forEach(([x, z], i) => {
-    placements.push({
-      x,
-      y: -COURT_DEPTH_M + COURT_PLANT_INNER_LIFT_M,
-      z,
-      rotY: i * 1.9 + 0.4,
-      scale: COURT_SHRUB_INNER_SCALE,
-      asset: 'lo',
-    })
-  })
-  return placements
+  return { curb: finish(curb), treads: finish(treads), risers: finish(risers), plants: finish(plants), shrubs }
 }
 
 export function meshBounds(mesh: MeshArrays) {

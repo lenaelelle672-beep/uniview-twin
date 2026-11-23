@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { PODIUM_HEIGHT_M, podiumFocus, podiumFrontArc, podiumOutline } from './massing'
+import { SOUTH_LOBBY_EAST, SOUTH_LOBBY_WEST, PODIUM_HEIGHT_M, podiumFocus, podiumFrontArc, podiumOutline } from './massing'
 import {
   PODIUM_ARCADE_COLUMN_DEPTH_M,
   PODIUM_ARCADE_COLUMN_INSET_M,
@@ -14,6 +14,7 @@ import {
   podiumArcadeColumns,
   podiumArcadeGlassOutline,
   podiumLowerOutline,
+  podiumSpandrelOutline,
 } from './podiumArcade'
 import { PODIUM_ARC_FIN_SPACING_M } from './podiumArcFins'
 
@@ -31,7 +32,7 @@ describe('T145 裙房弧廊下层架空长廊', () => {
     expect(PODIUM_ARCADE_COLUMN_INSET_M).toBeLessThan(PODIUM_ARCADE_RECESS_M)
   })
 
-  it('下层轮廓只退后广场凹弧，其余外皮与原 outline 重合', () => {
+  it('下层凹弧退后，南入口端接首层门厅后墙', () => {
     const original = podiumOutline()
     const lower = podiumLowerOutline()
     const arc = podiumFrontArc()
@@ -40,6 +41,11 @@ describe('T145 裙房弧廊下层架空长廊', () => {
     let stayed = 0
     original.forEach((point, index) => {
       const next = lower[index]
+      if (index === 0 || index === original.length - 1) {
+        expect(next[1]).toBe(SOUTH_LOBBY_WEST[1])
+        expect(original[index][1] - next[1]).toBeGreaterThan(7)
+        return
+      }
       const dist = Math.hypot(next[0] - point[0], next[1] - point[1])
       const onArc = arc.some(([x, z]) => Math.hypot(x - point[0], z - point[1]) <= 0.08)
       if (onArc) {
@@ -57,6 +63,14 @@ describe('T145 裙房弧廊下层架空长廊', () => {
     })
     expect(moved).toBeGreaterThan(8)
     expect(stayed).toBeGreaterThan(8)
+  })
+
+  it('弧廊低层梁止于门厅后墙，南入口吊顶下净空连续', () => {
+    const outline = podiumOutline()
+    const ring = podiumSpandrelOutline(outline)
+    expect(Math.max(...ring.map(([, z]) => z))).toBe(SOUTH_LOBBY_EAST[1])
+    expect(ring.filter(([, z]) => z === SOUTH_LOBBY_EAST[1])).toHaveLength(2)
+    expect(ring).toEqual(expect.arrayContaining(outline.filter(([, z]) => z < SOUTH_LOBBY_EAST[1])))
   })
 
   it('玻璃薄墙沿退后弧，柱列沿原外弧向内收，数量可读', () => {

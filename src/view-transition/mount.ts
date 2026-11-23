@@ -2,7 +2,7 @@
  * T105：楼层 / 视图切换的 DOM 过渡。
  * dock 在首帧之后才 import 本文件。生产构建在哈希定稿前摘掉这段，
  * 定稿后再把独立分包接回去，不进 hardGate / balancedFx。
- * 没有 document.startViewTransition 时，原来的 view / floor 写入立刻完成。
+ * 没有局部场景过渡 API 时，原来的 view / floor 写入立刻完成。
  */
 import { installFloorViewTransition } from './install'
 import { ensureFloorViewTransitionStyle } from './run'

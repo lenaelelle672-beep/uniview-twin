@@ -77,7 +77,6 @@ export const TOWER = {
 
 /** 下沉广场深 5.5 m 接 B1。侧壁内收，总览能看到内壁。 */
 export const COURT_DEPTH_M = 5.5
-export const COURT_SLOPE_M = 4.5
 
 export { CURVED_RND_ROOF_M as PODIUM_HEIGHT_M, EAST_PARAPET_TOP_M as EAST_ROOF_M } from '../data/levels'
 /** 上部南侧弧面相对下层向外悬挑。 */

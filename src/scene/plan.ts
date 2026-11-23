@@ -8,7 +8,8 @@ const FRONT_RADIUS_PT = 379.61
 /** 下沉广场外缘、内缘（台阶最内侧）。 */
 const PLAZA_OUTER_PT = 366.31
 const PLAZA_INNER_PT = 171.03
-const PLAZA_A0 = (-83.5 * Math.PI) / 180
+export const PLAZA_START_DEG = -83.5
+const PLAZA_A0 = (PLAZA_START_DEG * Math.PI) / 180
 
 function arcPoints(radiusPt: number, a0: number, a1: number, steps: number): Array<[number, number]> {
   const [cx, cy] = ARC_CENTER_PAGE
@@ -58,8 +59,12 @@ export function towerPage(): Array<[number, number]> {
 }
 
 /** 下沉广场：同心圆弧带，外缘弦长约 59 m，径向宽约 23.5 m。 */
+export function plazaOuterPage(): Array<[number, number]> {
+  return arcPoints(PLAZA_OUTER_PT, PLAZA_A0, 0, 28)
+}
+
 export function plazaPage(): Array<[number, number]> {
-  const outer = arcPoints(PLAZA_OUTER_PT, PLAZA_A0, 0, 28)
+  const outer = plazaOuterPage()
   const inner = arcPoints(PLAZA_INNER_PT, 0, PLAZA_A0, 18)
   return dedupe([...outer, ...inner])
 }

@@ -13,6 +13,7 @@ import {
   prefersReducedMotion,
   runDomViewTransition,
   setFloorViewTransitionPorts,
+  stageViewTransitionStarter,
   type DomViewTransition,
   type StartDomViewTransition,
 } from './run'
@@ -57,6 +58,44 @@ afterEach(() => {
 })
 
 describe('DOM 过渡回退', () => {
+  it('生产路径只在 stage 上启动 scoped 过渡', () => {
+    let receiver: unknown
+    let value = 0
+    const stage = {
+      startViewTransition(this: unknown, update: () => void) {
+        receiver = this
+        update()
+        return { finished: Promise.resolve() }
+      },
+    }
+    const start = stageViewTransitionStarter({
+      querySelector(selector: string) {
+        expect(selector).toBe('.stage')
+        return stage
+      },
+    })
+    expect(start).not.toBeNull()
+    start?.(() => {
+      value += 1
+    })
+    expect(receiver).toBe(stage)
+    expect(value).toBe(1)
+  })
+
+  it('只有 document 根过渡时立即回退', () => {
+    let documentCalls = 0
+    const start = stageViewTransitionStarter({
+      querySelector() {
+        return null
+      },
+      startViewTransition() {
+        documentCalls += 1
+      },
+    } as Parameters<typeof stageViewTransitionStarter>[0] & { startViewTransition(): void })
+    expect(start).toBeNull()
+    expect(documentCalls).toBe(0)
+  })
+
   it('没有 API 时立刻写入', () => {
     let ran = false
     expect(runDomViewTransition(() => {
@@ -406,9 +445,10 @@ describe('新快照要等界面', () => {
 })
 
 describe('过渡样式', () => {
-  it('只缩短根快照的交叉淡化，重复挂不会叠两份', () => {
-    expect(FLOOR_VIEW_TRANSITION_CSS).toContain('::view-transition-old(root)')
-    expect(FLOOR_VIEW_TRANSITION_CSS).toContain('::view-transition-new(root)')
+  it('只缩短 stage 局部快照的交叉淡化，重复挂不会叠两份', () => {
+    expect(FLOOR_VIEW_TRANSITION_CSS).toContain('.stage::view-transition-old(root)')
+    expect(FLOOR_VIEW_TRANSITION_CSS).toContain('.stage::view-transition-new(root)')
+    expect(FLOOR_VIEW_TRANSITION_CSS).not.toMatch(/(^|})::view-transition/)
     expect(FLOOR_VIEW_TRANSITION_CSS).toContain('200ms')
     expect(FLOOR_VIEW_TRANSITION_CSS).not.toMatch(/smoothTime|camera|gsap|anime/)
     const nodes: { dataset: { floorViewTransition?: string }; textContent: string }[] = []
@@ -488,7 +528,8 @@ describe('不进首屏', () => {
     )
     expect(blob).not.toMatch(/gsap|animejs|@react-spring|FogExp2|smoothTime|CameraControls/)
     expect(read('./install.ts')).toMatch(/from '\.\.\/store\/store'/)
-    expect(read('./run.ts')).toMatch(/document\.startViewTransition|startViewTransition/)
+    expect(read('./run.ts')).toMatch(/stage\?\.startViewTransition/)
+    expect(read('./run.ts')).not.toMatch(/document\.startViewTransition/)
     expect(read('./run.ts')).not.toMatch(/from '\.\.\/store\/store'/)
 
     const eager = [

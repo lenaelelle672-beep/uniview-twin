@@ -1,14 +1,14 @@
 /**
  * T105：同一文档里的 View Transition。
- * 只负责把一次 DOM 写入放进 `document.startViewTransition`。
- * 没有这个 API、用户偏好减少动效、或浏览器拒绝新过渡时，写入立刻发生。
+ * 只负责把一次 DOM 写入放进 `.stage` 的 scoped View Transition。
+ * 没有 Element API、用户偏好减少动效、或浏览器拒绝新过渡时，写入立刻发生。
  * 时长只作用在页面快照的交叉淡化上。镜头阻尼不在这个文件里。
  */
 
 export const DOM_VIEW_TRANSITION_MS = 200
 
 export const FLOOR_VIEW_TRANSITION_CSS = [
-  '::view-transition-old(root),::view-transition-new(root){',
+  '.stage::view-transition-old(root),.stage::view-transition-new(root){',
   `animation-duration:${DOM_VIEW_TRANSITION_MS}ms;`,
   'animation-timing-function:ease-out}',
 ].join('')
@@ -29,8 +29,12 @@ export interface FloorViewTransitionPorts {
 
 export type DomViewTransitionKind = 'transition' | 'instant'
 
-interface DocumentWithViewTransition {
-  startViewTransition?: (update: () => void) => DomViewTransition
+interface StageWithViewTransition {
+  startViewTransition?: StartDomViewTransition
+}
+
+interface DocumentWithStage {
+  querySelector(selector: string): StageWithViewTransition | null
 }
 
 let ports: FloorViewTransitionPorts | null = null
@@ -56,11 +60,20 @@ function reduced(): boolean {
   return prefersReducedMotion()
 }
 
+/**
+ * 根快照会在过渡期间覆盖整个页面，让顶栏的第一次真实点击落到 html 上。
+ * 因此只使用 Element 的 scoped API；仅有 document API 的浏览器走即时回退。
+ */
+export function stageViewTransitionStarter(doc: DocumentWithStage): StartDomViewTransition | null {
+  const stage = doc.querySelector('.stage')
+  const start = stage?.startViewTransition
+  if (typeof start !== 'function') return null
+  return (update) => start.call(stage, update)
+}
+
 function browserStart(): StartDomViewTransition | null {
   if (typeof document === 'undefined') return null
-  const start = (document as unknown as DocumentWithViewTransition).startViewTransition
-  if (typeof start !== 'function') return null
-  return (update) => start.call(document, update)
+  return stageViewTransitionStarter(document as unknown as DocumentWithStage)
 }
 
 function starter(): StartDomViewTransition | null {

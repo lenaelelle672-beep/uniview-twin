@@ -25,45 +25,13 @@ export const EAST_ROOF_GRASS_INSET_M = 0.9
 export const COURT_CURB_WIDTH_M = 0.4
 export const COURT_CURB_HEIGHT_M = 0.32
 export const COURT_CURB_Y_M = 0.12
-export const COURT_STEP_COUNT = 5
-export const COURT_STEP_TREAD_M = 1.7
-/** 与 makeBasin 顶圈、场地标高对齐的第一步踏面。 */
-export const COURT_STEP_TOP_Y_M = 0.12
-export const COURT_PLANT_LIFT_M = 0.14
-export const COURT_PLANT_MARGIN_M = 0.3
-export const COURT_PLANT_BAND_WIDTH_M = 2.4
-export const COURT_PLANT_INNER_GAP_M = 1.2
-export const COURT_PLANT_INNER_WIDTH_M = 2.2
-export const COURT_PLANT_INNER_LIFT_M = 0.1
-
-export const COURT_SHRUB_OUTER_COUNT = 16
-export const COURT_SHRUB_INNER_COUNT = 12
-export const COURT_SHRUB_OUTER_SCALE = 0.86
-export const COURT_SHRUB_INNER_SCALE = 0.6
-
-export const COURT_DEPTH_M = 5.5
-
-export function ringCentroid(points: Array<[number, number]>): [number, number] {
-  const n = points.length || 1
-  return [
-    points.reduce((sum, [x]) => sum + x, 0) / n,
-    points.reduce((sum, [, z]) => sum + z, 0) / n,
-  ]
-}
-
-/** amount>0 时沿离开 from 的反方向收，得到更窄的一圈。 */
-export function offsetToward(
-  points: Array<[number, number]>,
-  amount: number,
-  from: [number, number],
-): Array<[number, number]> {
-  return points.map(([x, z]) => {
-    const dx = x - from[0]
-    const dz = z - from[1]
-    const len = Math.hypot(dx, dz) || 1
-    return [x - (dx / len) * amount, z - (dz / len) * amount]
-  })
-}
+export const COURT_STEP_TOP_Y_M = 0.14
+// The site plan shows two flights at the ends of the planted sector.
+// Their widths are estimated from the stair symbols in the construction plan.
+export const COURT_STAIR_SECTORS = [[-70, -58], [-26, -12]] as const
+export const COURT_TERRACE_COUNT = 5
+export const RISERS_PER_FLIGHT = 7
+export const COURT_TREAD_DEPTH_M = 0.37
 
 export function eaveTopY(podiumHeightM: number): number {
   return podiumHeightM - EAVE_BELOW_ROOF_M + EAVE_HEIGHT_M
@@ -76,14 +44,6 @@ export function eaveBottomY(podiumHeightM: number): number {
 /** 翅片顶：y = H/2、height = H*0.92 → H * 0.96。檐口下沿须压住它。 */
 export function finTopY(podiumHeightM: number): number {
   return podiumHeightM * 0.96
-}
-
-export function courtStepRiseM(): number {
-  return (COURT_STEP_TOP_Y_M + COURT_DEPTH_M) / COURT_STEP_COUNT
-}
-
-export function courtStepInset(index: number): number {
-  return COURT_CURB_WIDTH_M / 2 + index * COURT_STEP_TREAD_M
 }
 
 export function podiumCourtChunkDue(firstFrameAt: number | null | undefined, now: number): boolean {

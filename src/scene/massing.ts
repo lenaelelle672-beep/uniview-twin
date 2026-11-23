@@ -24,6 +24,7 @@ export { EAST_CANTILEVER_M }
 export const EAST_ROOF_M = EAST_PARAPET_TOP_M
 export const PODIUM_HEIGHT_M = CURVED_RND_ROOF_M
 export const EAST_LOWER_TOP_M = EAST_GRILLE_BOTTOM_M
+export const SOUTH_CANOPY_SOFFIT_H_M = 7.8
 
 export function courtyardHole(): Array<[number, number]> {
   return pageRingToWorld(plazaPage())
@@ -95,12 +96,20 @@ export function eastLowerOutline(): Array<[number, number]> {
   )
 }
 
-// The F01 shell steps around the entrance and service bay inside the upper-floor envelope.
-const ENTRANCE_RETURN_X = 62.3
+// Endpoints of the recessed south lobby traced from the simplified F01 shell.
+export const SOUTH_LOBBY_WEST: [number, number] = [49, 99.2]
+export const SOUTH_LOBBY_EAST: [number, number] = [62.3, 98.5]
+// The dark return between the entrance surround and the south stone wall (photos 11 and 17).
+export const SOUTH_SCREEN_EAST_X = 70
+export const SOUTH_SCREEN_RECESS_M = 1.2
 export function eastBaseOutline(): Array<[number, number]> {
   const lower = eastLowerOutline()
-  return [...lower.slice(0, 4), [ENTRANCE_RETURN_X, lower[3][1]], [ENTRANCE_RETURN_X, 98.5],
-    [49, 99.2], [49, 69], ...lower.slice(6)]
+  const southZ = lower[3][1]
+  const screenZ = southZ - SOUTH_SCREEN_RECESS_M
+  return [
+    ...lower.slice(0, 4), [SOUTH_SCREEN_EAST_X, southZ], [SOUTH_SCREEN_EAST_X, screenZ],
+    [SOUTH_LOBBY_EAST[0], screenZ], SOUTH_LOBBY_EAST, SOUTH_LOBBY_WEST, [49, 69], ...lower.slice(6),
+  ]
 }
 
 /** 南缘 4 m 悬挑底面，给东向 / photo1 读出底空。 */
@@ -122,7 +131,7 @@ const RIB_MARGIN_M = 3
 /** 下层南墙朝向底空的暗面，沿下层南缘略向南贴一层。 */
 export function eastCantileverUndercroftBackOutline(): Array<[number, number]> {
   const lower = eastLowerOutline()
-  const south: Array<[number, number]> = [lower[3], [ENTRANCE_RETURN_X, lower[3][1]]]
+  const south: Array<[number, number]> = [lower[3], [SOUTH_SCREEN_EAST_X, lower[3][1]]]
   const inner = south.map(([x, z]) => [x, z + UNDER_CROFT_BACK_T_M] as [number, number])
   return [...south, ...inner.slice().reverse()]
 }
@@ -149,12 +158,11 @@ export function eastCantileverColumnPositions(): Array<[number, number]> {
   if (z <= lSouth) return []
   const south = upper.filter(([, zz]) => zz > 111.5).map(([x]) => x)
   if (south.length < 2) return []
-  const x0 = Math.min(...south) + 6
-  const x1 = Math.max(...south) - 6
-  const span = x1 - x0
-  if (span <= 0) return []
-  const count = 4
-  return Array.from({ length: count }, (_, i) => [x0 + (span * i) / (count - 1), z] as [number, number])
+  // At the lobby these columns fall inside the masonry jambs, clear of the doorway.
+  const westPier = Math.min(...south) + 0.8
+  const eastPier = SOUTH_LOBBY_EAST[0] + 1.6
+  const end = Math.max(...south) - 6
+  return [westPier, eastPier, (eastPier + end) / 2, end].map(x => [x, z])
 }
 
 export interface EastGrilleMount {

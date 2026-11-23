@@ -7,7 +7,7 @@ import { downloadClip } from '../capture/mountClip'
 import { FOG_DENSITY } from '../scene/fog'
 import { USER_CAMERA_SMOOTH_TIME } from '../scene/stage/cameraTransition'
 import { downloadGlb } from '../viewmarks/floorGlb'
-import { FILE_SAVE_SOURCE_BLOCK } from '../../scripts/fsAccessPlugin'
+import { FILE_SAVE_SOURCE_BLOCK, fsAccessAfterHash } from '../../scripts/fsAccessPlugin'
 import { detachFileSaveForTests, mountFileSave } from './mount'
 import {
   CLIP_SAVE_NAME,
@@ -484,7 +484,10 @@ describe('另存为分包不进首屏', () => {
     const stripped = dock.replace(FILE_SAVE_SOURCE_BLOCK, '')
     expect(stripped).not.toMatch(/mountFileSave|fs-access/)
     expect(stripped).toMatch(/mountBroadcastBus\(\(\) => import\('\.\.\/components\/scene\/vp'\)\)/)
-    expect(stripped).toMatch(/mountCycleRaycast\(\)\n\}\)\n\nconst LayerPanel/)
+    const transform = fsAccessAfterHash().transform
+    if (typeof transform !== 'function') throw new Error('另存为缺少 dock 构建转换')
+    const result = Reflect.apply(transform, {}, [dock, '/src/viewmarks/dock.tsx'])
+    expect(result.code).toBe(stripped)
     expect(plugin).toContain(FILE_SAVE_SOURCE_BLOCK)
     expect(plugin).toMatch(/name: 'fs-access-after-hash'/)
     expect(plugin).toMatch(/apply: 'build'/)

@@ -130,7 +130,7 @@ export function viewTransitionAfterHash(): Plugin {
         built.outputFiles.length !== 1 ||
         !source.includes('mountFloorViewTransition') ||
         !source.includes('startViewTransition') ||
-        !source.includes('::view-transition-old(root)') ||
+        !source.includes('.stage::view-transition-old(root)') ||
         !source.includes('200ms') ||
         !source.includes('__twinViewTransitionStore') ||
         !source.includes('prefers-reduced-motion') ||

@@ -1572,7 +1572,7 @@ interface Window {
   }
   /**
    * T105：楼层 / 视图的 DOM 过渡。晚加载分包挂上后才有。
-   * 没有 document.startViewTransition，或用户偏好减少动效时，切换立刻完成。
+   * 没有局部场景过渡 API，或用户偏好减少动效时，切换立刻完成。
    * 这不是镜头阻尼。cameraTransition 的 smoothTime 仍是 0.42。
    */
   __twinViewTransition?: {

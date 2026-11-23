@@ -8,11 +8,8 @@ import { installMeshopt } from '../scene/meshopt'
 import {
   makeRoofServices,
   makeGardenBeds,
-  makeCourtCurbMesh,
-  makeCourtPlantMesh,
-  makeCourtRiserMesh,
-  makeCourtShrubPlacements,
-  makeCourtTreadMesh,
+  makeCourtLandscape,
+  type CourtShrubPlacement,
   makeEastRoofGrassMesh,
   makePodiumRoofGrassMesh,
   type MeshArrays,
@@ -99,7 +96,7 @@ function CourtyardShrubRing({
   url: string
   name: string
   kind: 'lo' | 'hi'
-  placements: ReturnType<typeof makeCourtShrubPlacements>
+  placements: CourtShrubPlacement[]
 }) {
   const scene = useThree((state) => state.scene)
   const [meshes, setMeshes] = useState<Mesh[]>(() => borrowTreeMeshes(sceneRoot(scene), kind))
@@ -131,9 +128,12 @@ function CourtyardShrubRing({
     for (const instanced of refs.current) {
       if (!instanced) continue
       placements.forEach((placement, index) => {
-        dummy.position.set(placement.x, placement.y, placement.z)
+        // Sink the short stock into the bed so its broad crown reads as a hedge.
+        const shrub = placement.asset === 'lo'
+        const scale = placement.scale
+        dummy.position.set(placement.x, placement.y - (shrub ? 0.32 : 0), placement.z)
         dummy.rotation.set(0, placement.rotY, 0)
-        dummy.scale.setScalar(placement.scale)
+        dummy.scale.set(scale, shrub ? scale * 0.43 : scale, scale)
         dummy.updateMatrix()
         instanced.setMatrixAt(index, dummy.matrix)
       })
@@ -162,8 +162,7 @@ function CourtyardShrubRing({
   )
 }
 
-function CourtyardShrubs() {
-  const placements = useMemo(() => makeCourtShrubPlacements(), [])
+function CourtyardShrubs({ placements }: { placements: CourtShrubPlacement[] }) {
   const lo = useMemo(() => placements.filter((item) => item.asset === 'lo'), [placements])
   const hi = useMemo(() => placements.filter((item) => item.asset === 'hi'), [placements])
   return (
@@ -184,10 +183,7 @@ export function PodiumCourtDetail() {
   const eastRoof = useMemo(() => makeEastRoofGrassMesh(), [])
   const services = useMemo(makeRoofServices, [])
   const beds = useMemo(makeGardenBeds, [])
-  const curb = useMemo(() => makeCourtCurbMesh(), [])
-  const treads = useMemo(() => makeCourtTreadMesh(), [])
-  const risers = useMemo(() => makeCourtRiserMesh(), [])
-  const plants = useMemo(() => makeCourtPlantMesh(), [])
+  const { curb, treads, risers, plants, shrubs } = useMemo(makeCourtLandscape, [])
   const [roofVisible, setRoofVisible] = useState(true)
   const [live, setLive] = useState(true)
   const [grass, setGrass] = useState<Material | undefined>(() =>
@@ -274,7 +270,7 @@ export function PodiumCourtDetail() {
       ) : null}
       {grass ? (
         <Suspense fallback={null}>
-          <CourtyardShrubs />
+          <CourtyardShrubs placements={shrubs} />
         </Suspense>
       ) : null}
     </group>

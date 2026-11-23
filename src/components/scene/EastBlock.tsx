@@ -193,7 +193,8 @@ export function EastBlock({ model, quality }: { model: boolean; quality: Quality
     [],
   )
   const seams = useMemo(() => {
-    const levels = eastFloorBandLevels()
+    // The lower floors step back. Bands on the upper outline would float across the portal.
+    const levels = eastFloorBandLevels().filter(level => level >= LOWER_TOP)
     const parts = levels.map((level) => createRingBand(outset(upperOutline, 0.12, focus), level + 0.1, 0.2))
     const merged = mergeGeometries(parts)
     parts.forEach((geometry) => geometry.dispose())

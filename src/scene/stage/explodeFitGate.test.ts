@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { BoxGeometry, Group, InstancedMesh, Matrix4, MeshBasicMaterial } from 'three'
 import {
@@ -233,7 +234,10 @@ describe('工位爆炸取景门闩', () => {
     expect(floor).toMatch(/nextStationExplodeFit/)
     expect(floor).toMatch(/stationExplodeFitTailDue/)
     expect(floor).toMatch(/addTail/)
-    expect(floor).not.toMatch(/frameloop/)
+    const cameraCode = ts.transpileModule(floor, {
+      compilerOptions: { removeComments: true, jsx: ts.JsxEmit.ReactJSX },
+    }).outputText
+    expect(cameraCode).not.toMatch(/frameloop/i)
     expect(floor).toMatch(/explodeFramingHeld/)
     expect(floor).toMatch(/stationBlocksPlateFit/)
     expect(floor).toMatch(/fitToBox\(box, false\)/)

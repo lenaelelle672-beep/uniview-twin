@@ -1,18 +1,18 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { BufferGeometry, Float32BufferAttribute, Mesh, Raycaster, Vector3 } from 'three'
+import { ARC_CENTER_PAGE, PLAZA_INNER_M, PLAZA_OUTER_M } from '../scene/plan'
+import { pageToWorld } from '../scene/scale'
 import { composeOverlay } from '../grid/mount'
 import { EAST_ROOF_SLAB_M } from '../data/levels'
 import { courtyardHole, EAST_ROOF_M, PODIUM_HEIGHT_M } from '../scene/massing'
-import { COURT_DEPTH_M as SITE_COURT_DEPTH_M } from '../scene/siteGeometry'
+import { COURT_DEPTH_M } from '../scene/siteGeometry'
 import { PODIUM_COURT_SOURCE_BLOCK, stripPodiumCourtSource } from '../../scripts/podiumCourtPlugin'
 import { treeKindFromVertexCount } from './PodiumCourtDetail'
 import {
   makeRoofServices,
-  makeCourtCurbMesh,
-  makeCourtPlantMesh,
-  makeCourtRiserMesh,
-  makeCourtShrubPlacements,
-  makeCourtTreadMesh,
+  makeCourtLandscape,
+  type MeshArrays,
   makeEastRoofGrassMesh,
   makePodiumRoofGrassMesh,
   makeRoofGrassMesh,
@@ -22,12 +22,9 @@ import {
 import {
   COURT_CURB_HEIGHT_M,
   COURT_CURB_Y_M,
-  COURT_DEPTH_M,
-  COURT_SHRUB_INNER_COUNT,
-  COURT_SHRUB_INNER_SCALE,
-  COURT_SHRUB_OUTER_COUNT,
-  COURT_SHRUB_OUTER_SCALE,
-  COURT_STEP_COUNT,
+  COURT_STAIR_SECTORS,
+  COURT_TERRACE_COUNT,
+  RISERS_PER_FLIGHT,
   COURT_STEP_TOP_Y_M,
   EAVE_BELOW_ROOF_M,
   EAVE_HEIGHT_M,
@@ -48,8 +45,6 @@ function read(path: string) {
 describe('T134 裙房檐口、屋顶绿化和下沉庭院', () => {
   it('复用已有 5.5 m 盆，不另挖一盆，FinRow 仍沿弧挂在上段', () => {
     expect(COURT_DEPTH_M).toBe(5.5)
-    expect(SITE_COURT_DEPTH_M).toBe(5.5)
-    expect(COURT_DEPTH_M).toBe(SITE_COURT_DEPTH_M)
     const podium = read('../components/scene/Podium.tsx')
     expect(podium).toMatch(/function makeBasin\(/)
     expect(podium.match(/makeBasin\(/g)?.length).toBe(2)
@@ -99,33 +94,48 @@ describe('T134 裙房檐口、屋顶绿化和下沉庭院', () => {
     expect(detail).not.toMatch(/from ['"]\.\.\/scene\/materials['"]/)
   })
 
-  it('在既有盆上加圈沿、台阶和盆底绿化，能读出 5.5 m 高差', () => {
-    const curb = makeCourtCurbMesh()
-    const treads = makeCourtTreadMesh()
-    const risers = makeCourtRiserMesh()
-    const plants = makeCourtPlantMesh()
-    const curbBox = meshBounds(curb)
-    const stepBox = meshBounds(treads)
-    const riserBox = meshBounds(risers)
-    const plantBox = meshBounds(plants)
-    expect(meshVertexCount(curb)).toBeGreaterThan(20)
-    expect(meshVertexCount(treads)).toBeGreaterThan(20)
+  it('两端的楼梯从公园地面经五段踏步降到 B1，每个中间平台足够落脚', () => {
+    const { curb, treads, risers, plants } = makeCourtLandscape()
     expect(courtyardHole().length).toBeGreaterThan(10)
+    const curbBox = meshBounds(curb)
     expect(curbBox.minY).toBeCloseTo(COURT_CURB_Y_M, 3)
     expect(curbBox.maxY).toBeCloseTo(COURT_CURB_Y_M + COURT_CURB_HEIGHT_M, 3)
-    expect(stepBox.maxY).toBeCloseTo(COURT_STEP_TOP_Y_M, 3)
-    expect(riserBox.minY).toBeCloseTo(-COURT_DEPTH_M, 3)
-    expect(riserBox.maxY).toBeGreaterThan(COURT_STEP_TOP_Y_M - 1.2)
-    expect(plantBox.minY).toBeCloseTo(-COURT_DEPTH_M, 3)
-    expect(plantBox.maxY).toBeLessThan(0)
-    expect(COURT_STEP_COUNT).toBe(5)
-    const rise = (COURT_STEP_TOP_Y_M + COURT_DEPTH_M) / COURT_STEP_COUNT
-    expect(rise).toBeGreaterThan(1)
-    const detail = read('./PodiumCourtDetail.tsx')
-    expect(detail).toMatch(/name="CourtyardCurb"/)
-    expect(detail).toMatch(/name="CourtyardSteps"/)
-    expect(detail).toMatch(/name="CourtyardPlanting"/)
-    expect(detail).not.toMatch(/makeBasin/)
+    expect(meshBounds(risers).minY).toBeLessThanOrEqual(-COURT_DEPTH_M)
+    const [cx, cz] = pageToWorld(...ARC_CENTER_PAGE)
+    const ray = new Raycaster()
+    function asMesh(arrays: MeshArrays) {
+      const geometry = new BufferGeometry()
+      geometry.setAttribute('position', new Float32BufferAttribute(arrays.positions, 3))
+      geometry.setIndex(arrays.indices)
+      return new Mesh(geometry)
+    }
+    const path = asMesh(treads)
+    const obstacles = [asMesh(plants), asMesh(curb)]
+    for (const [start, stop] of COURT_STAIR_SECTORS) {
+      const angle = (start + stop) / 2 * Math.PI / 180
+      const heights: number[] = []
+      const lengths: number[] = []
+      for (let radius = PLAZA_INNER_M + 0.06; radius < PLAZA_OUTER_M - 0.45; radius += 0.05) {
+        ray.set(new Vector3(cx + radius * Math.cos(angle), 2, cz + radius * Math.sin(angle)), new Vector3(0, -1, 0))
+        const hit = ray.intersectObject(path)[0]
+        expect(hit).toBeDefined()
+        expect(ray.intersectObjects(obstacles)).toHaveLength(0)
+        const height = hit.point.y
+        if (!heights.length || Math.abs(height - heights[heights.length - 1]) > 0.002) {
+          heights.push(height)
+          lengths.push(0)
+        }
+        lengths[lengths.length - 1] += 0.05
+      }
+      expect(heights).toHaveLength(1 + COURT_TERRACE_COUNT * RISERS_PER_FLIGHT)
+      expect(heights[0]).toBeCloseTo(COURT_STEP_TOP_Y_M, 2)
+      expect(heights.at(-1)).toBeCloseTo(-COURT_DEPTH_M, 1)
+      for (let i = 1; i < heights.length; i++) {
+        expect(heights[i - 1] - heights[i]).toBeGreaterThan(0.13)
+        expect(heights[i - 1] - heights[i]).toBeLessThan(0.18)
+        expect(lengths[i]).toBeGreaterThan(i % RISERS_PER_FLIGHT === 0 ? 1 : 0.29)
+      }
+    }
   })
 
   it('设备基座和通风设备落在屋面上，种植带顶面从鸟瞰可见', () => {
@@ -247,37 +257,25 @@ describe('T142 扩大屋顶绿化与庭院种植层次', () => {
     expect(detail).toMatch(/name="PodiumRoofGrass"/)
   })
 
-  it('庭院种植仍在 5.5 m 盆底，并有两圈分层草带与矮树实例', () => {
-    const plants = makeCourtPlantMesh()
-    const plantBox = meshBounds(plants)
-    const placements = makeCourtShrubPlacements()
-    expect(meshVertexCount(plants)).toBeGreaterThan(384)
-    expect(plantBox.minY).toBeCloseTo(-COURT_DEPTH_M, 3)
-    expect(plantBox.maxY).toBeLessThan(0)
-    expect(plantBox.maxY).toBeGreaterThan(-COURT_DEPTH_M + 0.05)
-    expect(placements).toHaveLength(COURT_SHRUB_OUTER_COUNT + COURT_SHRUB_INNER_COUNT)
-    expect(placements.length).toBeGreaterThan(8)
-    expect(placements.length).toBeLessThan(40)
-    const outer = placements.filter((item) => item.scale === COURT_SHRUB_OUTER_SCALE)
-    const inner = placements.filter((item) => item.scale === COURT_SHRUB_INNER_SCALE)
-    expect(outer).toHaveLength(COURT_SHRUB_OUTER_COUNT)
-    expect(inner).toHaveLength(COURT_SHRUB_INNER_COUNT)
-    expect(outer.every((item) => item.asset === 'hi')).toBe(true)
-    expect(inner.every((item) => item.asset === 'lo')).toBe(true)
-    expect(COURT_SHRUB_INNER_SCALE).toBeLessThan(COURT_SHRUB_OUTER_SCALE)
-    expect(COURT_SHRUB_OUTER_SCALE).toBeGreaterThan(0.75)
-    expect(COURT_SHRUB_OUTER_SCALE).toBeLessThan(1.05)
-    expect(COURT_SHRUB_INNER_SCALE).toBeGreaterThan(0.5)
-    // lo 高 6.859 m、hi 高 7.017 m：外圈须探出 5.5 m 盆沿，侧视也能读成一圈。
-    expect(COURT_SHRUB_OUTER_SCALE * 7.017).toBeGreaterThan(COURT_DEPTH_M)
-    expect(COURT_SHRUB_INNER_SCALE * 6.859).toBeGreaterThan(4)
-    for (const item of placements) {
-      expect(item.y).toBeGreaterThan(-COURT_DEPTH_M - 0.01)
-      expect(item.y).toBeLessThan(-COURT_DEPTH_M + 1)
-      expect(item.x).toBeGreaterThan(plantBox.minX - 0.5)
-      expect(item.x).toBeLessThan(plantBox.maxX + 0.5)
-      expect(item.z).toBeGreaterThan(plantBox.minZ - 0.5)
-      expect(item.z).toBeLessThan(plantBox.maxZ + 0.5)
+  it('五级花池留出两条通行带，矮灌木和小乔木扎在对应的花池土面上', () => {
+    const { plants, shrubs } = makeCourtLandscape()
+    expect(meshVertexCount(plants)).toBeGreaterThan(100)
+    const elevations = new Set(shrubs.map(item => item.y))
+    expect(elevations.size).toBe(COURT_TERRACE_COUNT)
+    expect(shrubs.length).toBeGreaterThan(10)
+    expect(shrubs.length).toBeLessThan(140)
+    expect(shrubs.some(p => p.asset === 'hi' && p.scale > 0.45)).toBe(true)
+    expect(shrubs.some(p => p.asset === 'lo' && p.scale < 0.4)).toBe(true)
+    const geometry = new BufferGeometry()
+    geometry.setAttribute('position', new Float32BufferAttribute(plants.positions, 3))
+    geometry.setIndex(plants.indices)
+    const soil = new Mesh(geometry)
+    const [cx, cz] = pageToWorld(...ARC_CENTER_PAGE)
+    for (const item of shrubs) {
+      const angle = Math.atan2(item.z - cz, item.x - cx) * 180 / Math.PI
+      expect(COURT_STAIR_SECTORS.some(([lo, hi]) => angle >= lo && angle <= hi)).toBe(false)
+      const ray = new Raycaster(new Vector3(item.x, 1, item.z), new Vector3(0, -1, 0))
+      expect(ray.intersectObject(soil)[0].point.y).toBeCloseTo(item.y, 5)
     }
     const detail = read('./PodiumCourtDetail.tsx')
     expect(detail).toMatch(/name="CourtyardPlanting"/)
@@ -310,7 +308,7 @@ describe('T142 扩大屋顶绿化与庭院种植层次', () => {
     expect(EAVE_OUTSET_M).toBe(1)
     expect(EAVE_HEIGHT_M).toBe(1.5)
     expect(EAVE_BELOW_ROOF_M).toBe(1)
-    expect(COURT_STEP_COUNT).toBe(5)
+    expect(COURT_TERRACE_COUNT).toBe(5)
     const detail = read('./PodiumCourtDetail.tsx')
     const geometry = read('./geometry.ts')
     const plan = read('./plan.ts')
