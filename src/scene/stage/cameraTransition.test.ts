@@ -124,6 +124,7 @@ describe('用户可感镜头过渡', () => {
   it('总览 fit 仍瞬时量框，用户路径才 enableTransition', () => {
     const rig = readFileSync(new URL('../../components/scene/CameraRig.tsx', import.meta.url), 'utf8')
     expect(rig).toMatch(/smoothTime=\{USER_CAMERA_SMOOTH_TIME\}/)
+    expect(rig).toMatch(/onControl=\{takeCameraControl\}/)
     expect(rig).not.toMatch(/smoothTime=\{0\}/)
     expect(rig).toMatch(/sameCameraIntent\(previous, nextSnap\) && gliding\.current/)
     expect(rig).toMatch(/fitToBox\(bounds, false/)

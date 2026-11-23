@@ -1,6 +1,6 @@
 import { CameraControls } from '@react-three/drei/core/CameraControls'
 import { useFrame, useThree } from '@react-three/fiber'
-import { useLayoutEffect, useRef, type RefObject } from 'react'
+import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react'
 import { Box3, Group, Object3D, PerspectiveCamera, Vector3 } from 'three'
 import { CAMERA_LIMITS, CAMERA_POSES, maxPolarAngleAboveGround } from '../../scene/cameras'
 import { explodeOffset, FLOOR_COUNT } from '../../scene/explode'
@@ -129,6 +129,13 @@ export function CameraRig({
   const prevSnap = useRef<CameraSnap | null>(null)
   const flightHold = useRef<UserFlight | null>(null)
   const pumpRef = useRef(0)
+  const manuallyAdjusted = useRef(false)
+
+  const takeCameraControl = useCallback(() => {
+    if (window.__vpT) return
+    window.__vpH = false
+    manuallyAdjusted.current = useTwinStore.getState().view === 'building'
+  }, [])
 
   useLayoutEffect(() => {
     window.__vpP = () => invalidate()
@@ -141,6 +148,7 @@ export function CameraRig({
     }
     const previous = prevSnap.current
     prevSnap.current = nextSnap
+    if (!sameCameraPose(previous, nextSnap)) manuallyAdjusted.current = false
     const presented = seenFrame.current || window.__twinFirstFrameAt != null
     const move = userCameraMove({ presented, prev: previous, next: nextSnap })
     const rig = controls.current
@@ -167,17 +175,15 @@ export function CameraRig({
     }
 
     if (rig && viewpointToken && window.__vpH && !window.__vpT) {
+      manuallyAdjusted.current = false
       stopGlide()
       window.__twinRig = rig as unknown as Window['__twinRig']
       window.__vpS?.(rig as unknown as NonNullable<Window['__twinRig']>, viewpointToken, view === 'floor')
       return undefined
     }
 
-    // The URL is still shareable. Once manually adjusted, layout changes keep the live camera.
-    if (
-      rig && view === 'building' && viewpointToken && !window.__vpH &&
-      !gliding.current && sameCameraPose(previous, nextSnap)
-    ) return undefined
+    // 同一个总览取景已由手势接管时，只改变画布比例，保留眼点和旋转中心。
+    if (rig && manuallyAdjusted.current && !gliding.current) return undefined
 
     // 机位没变时，fitGeneration / invalidate 会把效果重跑一遍。
     // 同步 cleanup 若在这里 setLookAt(false)，demand 下的过渡会在一两帧后被抄到终点。
@@ -344,5 +350,13 @@ export function CameraRig({
     applyCameraLimits(rig, distanceCap.current)
   }, -2)
 
-  return <CameraControls ref={controls} camera={camera} makeDefault smoothTime={USER_CAMERA_SMOOTH_TIME} />
+  return (
+    <CameraControls
+      ref={controls}
+      camera={camera}
+      makeDefault
+      smoothTime={USER_CAMERA_SMOOTH_TIME}
+      onControl={takeCameraControl}
+    />
+  )
 }

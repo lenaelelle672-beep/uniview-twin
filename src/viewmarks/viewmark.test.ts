@@ -158,31 +158,22 @@ describe('视角书签与导览', () => {
     expect(rememberBookmark([], mark({ name: '  ' })).ok).toBe(false)
   })
 
-  it('每台相机只绑定一次交互释放，滚轮和拖动通过同一个 control 事件解除书签锁定', () => {
+  it('分享机位能把镜头、视场和焦点偏移还原到同一条书签', () => {
     const holder = { __vpH: true }
     vi.stubGlobal('window', holder)
     try {
-      const makeRig = () => ({
+      const rig = {
         camera: new PerspectiveCamera(),
         setLookAt: vi.fn(),
+        setFocalOffset: vi.fn(),
         update: vi.fn(),
-        addEventListener: vi.fn<(type: 'control', callback: () => void) => void>(),
-      })
-      const first = makeRig()
-      const replacement = makeRig()
-      const token = '9~5.4~79~30~8.4~53~61'
-      snapViewpoint(first, token, false)
-      snapViewpoint(first, token, false)
-      snapViewpoint(replacement, token, false)
-      for (const rig of [first, replacement]) {
-        expect(rig.addEventListener).toHaveBeenCalledTimes(1)
-        const [type, callback] = rig.addEventListener.mock.calls[0]
-        expect(type).toBe('control')
-        holder.__vpH = true
-        callback()
-        expect(holder.__vpH).toBe(false)
-        expect(rig.camera.fov).toBe(61)
       }
+      snapViewpoint(rig, '9~5.4~79~30~8.4~53~61~1~2~0', false)
+      expect(rig.setLookAt).toHaveBeenCalledWith(9, 5.4, 79, 30, 8.4, 53, false)
+      expect(rig.setFocalOffset).toHaveBeenCalledWith(1, 2, 0, false)
+      expect(rig.camera.fov).toBe(61)
+      expect(rig.update).toHaveBeenCalledWith(0)
+      expect(holder.__vpH).toBe(true)
     } finally {
       vi.unstubAllGlobals()
     }
