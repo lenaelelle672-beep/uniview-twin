@@ -27,8 +27,8 @@ export function UIShell() {
         </div>
         <Stage />
         <DetailPanel />
+        <AlarmDrawer open={alarmOpen} floorListOpen={floorListOpen} onClose={() => setAlarmOpen(false)} />
       </div>
-      <AlarmDrawer open={alarmOpen} floorListOpen={floorListOpen} onClose={() => setAlarmOpen(false)} />
     </div>
   )
 }

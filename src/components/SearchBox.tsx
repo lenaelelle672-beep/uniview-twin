@@ -26,6 +26,10 @@ export function SearchBox() {
   searchEscRef.current = { focused, shown, query: searchQuery }
 
   useEffect(() => {
+    if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' })
+  }, [activeId])
+
+  useEffect(() => {
     if (!shown) return
     const onPointer = (event: PointerEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
