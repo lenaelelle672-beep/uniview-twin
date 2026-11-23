@@ -82,8 +82,11 @@ describe('T135 塔楼 FinRow 与幕墙格线', () => {
     compile(shader)
     expect(shader.fragmentShader).toMatch(/fract\(guv \/ 1\.4\)/)
     expect(shader.fragmentShader).not.toMatch(/fract\(guv \/ 1\.55\)/)
-    expect(curtainMaterial.customProgramCacheKey?.()).toBe('twin-curtain-v3')
-    expect(CURTAIN_CACHE_KEYS).toContain('twin-curtain-v3')
+    expect(shader.vertexShader).toContain('normal), transformed.y)')
+    expect(shader.fragmentShader).toContain('(vTwinSurface.w - 44.257) / 4.303')
+    expect(shader.fragmentShader).toContain('if (uDayGlass > 0.5)')
+    expect(curtainMaterial.customProgramCacheKey?.()).toBe('twin-curtain-v4')
+    expect(CURTAIN_CACHE_KEYS).toContain('twin-curtain-v4')
     expect(CURTAIN_CACHE_KEYS).toContain(curtainMaterial.customProgramCacheKey?.())
   })
 

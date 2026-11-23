@@ -214,11 +214,11 @@ function SceneBody({ mode }: { mode: SurfaceMode }) {
         ]}
       />
       <ambientLight intensity={model ? 0.16 : night ? 0.05 : 0.12} />
-      {/* T031：白天 directional 1.58 → 1.53，配合已合 DayExposure 1.95，略降直射避免叠曝洗白。夜 / 白模不动。 */}
+      {/* 晴天从西南侧入光，实拍中塔楼的西端铝边和裙房的弧形檐口都能吃到直射。 */}
       <directionalLight
-        position={[78, 120, 46]}
+        position={mode === 'day' ? [-96, 142, 75] : [78, 120, 46]}
         intensity={model ? 1.65 : night ? 0.32 : 1.53}
-        color={model ? '#fff4e4' : night ? '#b7c6ea' : '#ffe2be'}
+        color={model ? '#fff4e4' : night ? '#b7c6ea' : '#fff0db'}
         castShadow={quality !== 'perf'}
         shadow-mapSize={[shadowSize, shadowSize]}
         shadow-bias={-0.0004}

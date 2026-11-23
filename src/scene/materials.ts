@@ -1,30 +1,33 @@
 import { Color, DoubleSide, FrontSide, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, type Material } from 'three'
+import { towerRow } from '../data/levels'
 
 export type SurfaceMode = 'day' | 'night' | 'model'
 
-const GRID_KEY = 'twin-curtain-v3'
+const GRID_KEY = 'twin-curtain-v4'
 const GRILLE_KEY = 'twin-grille-v1'
+const towerRegularStorey = towerRow('F10')
 
 function injectPositionVarying(shader: { vertexShader: string; fragmentShader: string }, fragmentHeader = '') {
+  // The local elevation follows the glass panel through an exploded-floor transform.
   shader.vertexShader = shader.vertexShader.replace(
     '#include <project_vertex>',
     `#include <project_vertex>
      vTwinPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
-     vTwinNor = normalize(mat3(modelMatrix) * normal);`,
+     vTwinSurface = vec4(normalize(mat3(modelMatrix) * normal), transformed.y);`,
   )
   shader.vertexShader = shader.vertexShader.replace(
     '#include <common>',
-    '#include <common>\nvarying vec3 vTwinPos;\nvarying vec3 vTwinNor;',
+    '#include <common>\nvarying vec3 vTwinPos;\nvarying vec4 vTwinSurface;',
   )
   shader.fragmentShader = shader.fragmentShader.replace(
     '#include <common>',
-    `#include <common>\nvarying vec3 vTwinPos;\nvarying vec3 vTwinNor;\n${fragmentHeader}`,
+    `#include <common>\nvarying vec3 vTwinPos;\nvarying vec4 vTwinSurface;\n${fragmentHeader}`,
   )
 }
 
 function facadeUv(): string {
   return `
-    vec3 nrm = normalize(vTwinNor);
+    vec3 nrm = normalize(vTwinSurface.xyz);
     float ax = abs(nrm.x);
     float ay = abs(nrm.y);
     float az = abs(nrm.z);
@@ -52,6 +55,7 @@ export function createCurtainMaterial(): MeshPhysicalMaterial {
     shader.uniforms.uLine = strength
     shader.uniforms.uDayGlass = daylight
     injectPositionVarying(shader, 'uniform vec3 uGrid;\nuniform float uLine;\nuniform float uDayGlass;')
+    // The regular upper tower's coated strip sits at the slab edge, using the same elevations as the shell.
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <opaque_fragment>',
       `#include <opaque_fragment>
@@ -69,7 +73,14 @@ export function createCurtainMaterial(): MeshPhysicalMaterial {
          vec2 bay = floor(guv / vec2(1.4, 4.3));
          float pane = fract(sin(dot(bay, vec2(12.9898, 78.233))) * 43758.55);
          float variation = (pane - 0.5) * 0.21 * (1.0 - smoothstep(0.25, 1.0, aa.x));
-         gl_FragColor.rgb *= (0.23 + sky * 0.65 + variation);
+         gl_FragColor.rgb *= (mix(vec3(0.25, 0.30, 0.34), vec3(0.87, 0.93, 0.99), sky) + variation);
+
+         float storey = (vTwinSurface.w - ${towerRegularStorey.level_m.toFixed(3)}) / ${towerRegularStorey.storey_m.toFixed(3)};
+         float storeyAA = max(fwidth(storey), 0.002);
+         if (storey >= 0.0 && abs(vTwinPos.x) < 32.0 && abs(vTwinPos.z) < 24.0 && ay < 0.5) {
+           float coated = 1.0 - smoothstep(0.23 - storeyAA, 0.23 + storeyAA, fract(storey));
+           gl_FragColor.rgb *= 1.0 - coated * 0.28;
+         }
        }
        gl_FragColor.rgb = mix(gl_FragColor.rgb, uGrid, line * uLine);`,
     )

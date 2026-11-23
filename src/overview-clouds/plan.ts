@@ -12,7 +12,7 @@ export const OVERVIEW_CLOUD_SPEED = 0
 
 export const OVERVIEW_CLOUD_GROWTH = 0
 
-/** 近处淡出。总览机位远大于这个距离，云保持满不透明度。 */
+/** 近处淡出。远处薄云的最终透明度由各组 opacity 控制。 */
 export const OVERVIEW_CLOUD_FADE = 80
 
 /**
@@ -31,37 +31,33 @@ export interface OverviewCloudSpec {
   color: string
 }
 
-/**
- * 三团，都在塔楼屋顶（约 100 m）之上，落在总览机位看得到的天空里。
- * 机位拟合后大约在 y=220、z=430，y>155 的云会贴出画面上沿。
- * 段数收紧，limit 与段数之和相同，不按 drei 默认的 200 段去分配。
- */
+/** 薄云退到园区背后的远空，低透明度的宽云带适合晴天鸟瞰。 */
 export const OVERVIEW_CLOUDS: readonly OverviewCloudSpec[] = [
   {
     seed: 11,
     segments: 8,
-    position: [-8, 136, -28],
-    bounds: [34, 8, 18],
-    volume: 48,
-    opacity: 0.92,
+    position: [135, 202, -275],
+    bounds: [155, 10, 60],
+    volume: 91,
+    opacity: 0.28,
     color: '#f7fbff',
   },
   {
     seed: 29,
     segments: 6,
-    position: [108, 124, 16],
-    bounds: [26, 7, 14],
-    volume: 36,
-    opacity: 0.78,
+    position: [330, 179, 55],
+    bounds: [125, 12, 58],
+    volume: 79,
+    opacity: 0.21,
     color: '#f4f8fd',
   },
   {
     seed: 47,
     segments: 6,
-    position: [-78, 128, 36],
-    bounds: [24, 6, 14],
-    volume: 28,
-    opacity: 0.64,
+    position: [-94, 208, -284],
+    bounds: [136, 8, 46],
+    volume: 82,
+    opacity: 0.24,
     color: '#eef4fb',
   },
 ]

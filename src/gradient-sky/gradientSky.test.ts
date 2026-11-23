@@ -131,7 +131,7 @@ describe('天幕色带', () => {
   it('底色条就是原来的昼间清屏色，往上逐档加蓝', () => {
     expect(GRADIENT_SKY_BASE).toBe(SCENE_BACKGROUND.day)
     expect(GRADIENT_SKY_COLORS.at(-1)).toBe(GRADIENT_SKY_BASE)
-    expect(GRADIENT_SKY_COLORS.at(-2)).toBe(GRADIENT_SKY_BASE)
+    expect(GRADIENT_SKY_BANDS.at(-2)).toEqual({ elevation: 0, color: SCENE_BACKGROUND.day })
     const lightness = GRADIENT_SKY_COLORS.map((hex) => {
       const hsl = { h: 0, s: 0, l: 0 }
       new Color(hex).getHSL(hsl)

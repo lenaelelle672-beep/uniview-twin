@@ -21,19 +21,16 @@ export interface GradientSkyBand {
 }
 
 /**
- * 总览拟合后机位约在 (39, 220, 433)，俯 24°，竖直视场 33°。
- * 画面里露出来的天全在地平线以下：场地远缘约 -24°，画面上沿约 -7.5°。
- * 所以底色条铺到 -26°，往上逐档加蓝，天顶最深。
- * 颜色是 AgX（曝光 1.95）之前的值，括号里是均衡档实测/推算的上屏色。
- * 从上到下排列；GradientTexture 要求 stops 单调递增。
+ * 地平线及其以下用昼雾底色。这样既能保留地面的空气透视，远地到了
+ * 相机视距边界时也能接进天幕。仰角为正的部分逐渐过渡到较深的天顶。
+ * 从上到下排列，GradientTexture 要求 stops 单调递增。
  */
 export const GRADIENT_SKY_BANDS: readonly GradientSkyBand[] = [
-  { elevation: 90, color: '#5072af' }, // #83a2c8
-  { elevation: 25, color: '#6688c6' }, // #98b2d1
-  { elevation: 0, color: '#7fa4da' }, // #acc1d7
-  { elevation: -10, color: '#93b6e6' }, // #b8c9da
-  { elevation: -18, color: '#afcae9' }, // #c5d0da
-  { elevation: -26, color: GRADIENT_SKY_BASE }, // #cbd3d9，与原清屏色上屏一致
+  { elevation: 90, color: '#5072af' },
+  { elevation: 32, color: '#678dc7' },
+  { elevation: 13, color: '#81abe0' },
+  { elevation: 4, color: '#a5c4e6' },
+  { elevation: 0, color: GRADIENT_SKY_BASE },
   { elevation: -90, color: GRADIENT_SKY_BASE },
 ]
 

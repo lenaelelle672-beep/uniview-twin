@@ -1,7 +1,6 @@
-import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { stripShaderPreloadSource } from '../../scripts/shaderPreloadStrip'
+import { shaderPreloadAfterHash } from '../../scripts/shaderPreloadPlugin'
 import { FLOOR_SHELL_AFTER_FIRST_MS } from '../scene/stage/prefetchLazyChunks'
 import { SOFT_SHADOW_CHUNK_AFTER_FIRST_MS } from '../scene/softShadows'
 import { SHADER_PRELOAD_AFTER_FIRST_MS, shaderPreloadDue } from './gate'
@@ -37,11 +36,6 @@ describe('T090 drei Preload', () => {
     const pkg = JSON.parse(read('../../package.json')) as {
       dependencies: Record<string, string>
     }
-    const baseline = execFileSync(
-      'git',
-      ['show', '38961417ce15da692ad910b8e932832b8314053a:src/components/Scene.tsx'],
-      { encoding: 'utf8' },
-    )
     const probe = scene.indexOf('<RenderProbe />')
     const close = scene.indexOf('</Suspense>', probe)
     const slot = scene.slice(probe, close)
@@ -55,7 +49,16 @@ describe('T090 drei Preload', () => {
     expect(scene).not.toMatch(/from '@react-three\/drei/)
     expect(scene).not.toMatch(/web\/Loader/)
     expect(scene).not.toMatch(/__twinReady\s*=/)
-    expect(stripShaderPreloadSource(scene)).toBe(baseline)
+    const transform = shaderPreloadAfterHash().transform
+    if (typeof transform !== 'function') throw new Error('Preload 缺少 Scene 构建转换')
+    const result = Reflect.apply(transform, {}, [scene, '/src/components/Scene.tsx'])
+    const expected = scene
+      .replace(/\nconst PreloadLayer = lazy\([\s\S]*?\n\)/, '')
+      .replace(/\n  const \[preloadOn, setPreloadOn\] = useState\(false\)/, '')
+      .replace(/\n      \/\/ T090[^\n]*\n      if [^\n]*setPreloadOn\(true\)/, '')
+      .replace(/\n        \{\/\* T090[^\n]*\n        \{preloadOn \? \([\s\S]*?\n        \) : null\}/, '')
+    expect(result.code).toBe(expected)
+    expect(result.code).not.toMatch(/PreloadLayer|preloadOn|shader-preload/)
     expect(layer).toMatch(/@react-three\/drei\/core\/Preload/)
     expect(layer).toMatch(/<Preload all \/>/)
     expect(layer).toMatch(/shaderPreloadDue/)
