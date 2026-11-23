@@ -97,7 +97,7 @@ function FloorShell({
         receiveShadow
         renderOrder={selected ? BUILDING_HIGHLIGHT_ORDER : 0}
       />
-      <SeamLiner elevation={elevation} height={height} />
+      {!opened && <SeamLiner elevation={elevation} height={height} />}
     </group>
   )
 }
@@ -105,7 +105,7 @@ function FloorShell({
 function SeamLiner({ elevation, height }: { elevation: number; height: number }) {
   const { position, size } = towerSeamLinerTransform(elevation, height)
   return (
-    <mesh name="TowerSeamLiner" position={position} material={elevation < TOWER_ROOF_M - 0.35 ? curtainMaterial : towerSeamMaterial} castShadow>
+    <mesh name="TowerSeamLiner" position={position} material={towerSeamMaterial} castShadow>
       <boxGeometry args={size} />
     </mesh>
   )

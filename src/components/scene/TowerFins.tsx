@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
+import { BoxGeometry } from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { listFloorSpecs } from '../../data/floors'
-import { jointMaterial } from '../../scene/materials'
+import { eaveMaterial, finMaterial, jointMaterial } from '../../scene/materials'
 import { TOWER_OUTLINE_OVERVIEW } from '../../scene/shell/rings'
 import { isFloorCurtainOpen, isFloorShellHidden } from '../../scene/stage/cut'
 import { useTwinStore } from '../../store/store'
@@ -41,6 +43,19 @@ const TOWER_FIN_POINTS = towerFinLoop()
 const TOWER_FIN_FOCUS = towerFocus()
 const TOWER_FIN_SPLIT = splitTowerFinLoops(TOWER_FIN_POINTS)
 
+// 西立面两片幕墙各有两道连续宽铝边，位置沿现有西端轮廓。
+function makeWestFrames() {
+  const outline = TOWER_OUTLINE_OVERVIEW
+  const corners = [outline[0], ...outline.slice(-5, -3), outline.at(-1)!]
+  const sections = corners.map(([x, z]) => new BoxGeometry(1.06, 1, 0.72).translate(x, 0, z))
+  const geometry = mergeGeometries(sections)
+  sections.forEach(section => section.dispose())
+  if (!geometry) throw new Error('塔楼西立面边框为空')
+  return geometry
+}
+
+const westFrames = makeWestFrames()
+
 function FloorFinRow({
   id,
   elevation,
@@ -55,6 +70,14 @@ function FloorFinRow({
   if (hidden || opened) return null
   return (
     <group name={`FloorFins-${id}`}>
+      <mesh
+        name={`TowerWestFrames-${id}`}
+        geometry={westFrames}
+        material={eaveMaterial}
+        position={[0, elevation + height / 2, 0]}
+        scale={[1, height - 0.025, 1]}
+        dispose={null}
+      />
       {TOWER_FIN_SPLIT.west.map((points, index) => (
         <FinRow
           key={`west-${index}`}
@@ -65,7 +88,7 @@ function FloorFinRow({
           depth={TOWER_WEST_FIN_DEPTH_M}
           thickness={TOWER_WEST_FIN_THICKNESS_M}
           box
-          material={jointMaterial}
+          material={finMaterial}
           outwardFrom={TOWER_FIN_FOCUS}
         />
       ))}
