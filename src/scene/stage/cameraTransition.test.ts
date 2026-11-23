@@ -5,6 +5,7 @@ import {
   clampControlDelta,
   floorFramingGlide,
   sameCameraIntent,
+  sameCameraPose,
   userCameraMove,
   type CameraSnap,
 } from './cameraTransition'
@@ -101,6 +102,15 @@ describe('用户可感镜头过渡', () => {
     expect(floorFramingGlide({ seen: false, targetChanged: true, resizeOnly: false })).toBe(false)
     expect(floorFramingGlide({ seen: true, targetChanged: false, resizeOnly: true })).toBe(false)
     expect(floorFramingGlide({ seen: true, targetChanged: false, resizeOnly: false })).toBe(false)
+  })
+
+  it('缩放画布不更换当前目标，切视图、机位或爆炸状态时才换目标', () => {
+    const pose = snap()
+    expect(sameCameraPose(pose, snap({ width: 812, height: 650 }))).toBe(true)
+    expect(sameCameraPose(null, pose)).toBe(false)
+    expect(sameCameraPose(pose, snap({ view: 'floor' }))).toBe(false)
+    expect(sameCameraPose(pose, snap({ cam: 'east' }))).toBe(false)
+    expect(sameCameraPose(pose, snap({ spread: true }))).toBe(false)
   })
 
   it('同一视点的依赖重跑不算新的用户镜头', () => {

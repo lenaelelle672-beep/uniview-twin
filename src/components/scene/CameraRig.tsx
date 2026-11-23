@@ -8,6 +8,7 @@ import {
   USER_CAMERA_SMOOTH_TIME,
   clampControlDelta,
   sameCameraIntent,
+  sameCameraPose,
   userCameraMove,
   type CameraSnap,
 } from '../../scene/stage/cameraTransition'
@@ -171,6 +172,12 @@ export function CameraRig({
       window.__vpS?.(rig as unknown as NonNullable<Window['__twinRig']>, viewpointToken, view === 'floor')
       return undefined
     }
+
+    // The URL is still shareable. Once manually adjusted, layout changes keep the live camera.
+    if (
+      rig && view === 'building' && viewpointToken && !window.__vpH &&
+      !gliding.current && sameCameraPose(previous, nextSnap)
+    ) return undefined
 
     // 机位没变时，fitGeneration / invalidate 会把效果重跑一遍。
     // 同步 cleanup 若在这里 setLookAt(false)，demand 下的过渡会在一两帧后被抄到终点。

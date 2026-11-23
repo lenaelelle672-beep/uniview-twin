@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { PerspectiveCamera } from 'three'
+import { snapViewpoint } from '../components/scene/vp'
 import { floorSpec } from '../data/floors'
 import { CAMERA_LIMITS } from '../scene/cameras'
 import { CAMERA_UPDATE_DELTA_CAP, USER_CAMERA_SMOOTH_TIME } from '../scene/stage/cameraTransition'
@@ -154,6 +156,36 @@ describe('视角书签与导览', () => {
     expect(loadBookmarks(storage).map((item) => item.name)).toEqual(['留下'])
     expect(forgetBookmark(marks, marks[0]?.id ?? '').some((item) => item.id === marks[0]?.id)).toBe(false)
     expect(rememberBookmark([], mark({ name: '  ' })).ok).toBe(false)
+  })
+
+  it('每台相机只绑定一次交互释放，滚轮和拖动通过同一个 control 事件解除书签锁定', () => {
+    const holder = { __vpH: true }
+    vi.stubGlobal('window', holder)
+    try {
+      const makeRig = () => ({
+        camera: new PerspectiveCamera(),
+        setLookAt: vi.fn(),
+        update: vi.fn(),
+        addEventListener: vi.fn<(type: 'control', callback: () => void) => void>(),
+      })
+      const first = makeRig()
+      const replacement = makeRig()
+      const token = '9~5.4~79~30~8.4~53~61'
+      snapViewpoint(first, token, false)
+      snapViewpoint(first, token, false)
+      snapViewpoint(replacement, token, false)
+      for (const rig of [first, replacement]) {
+        expect(rig.addEventListener).toHaveBeenCalledTimes(1)
+        const [type, callback] = rig.addEventListener.mock.calls[0]
+        expect(type).toBe('control')
+        holder.__vpH = true
+        callback()
+        expect(holder.__vpH).toBe(false)
+        expect(rig.camera.fov).toBe(61)
+      }
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('套用书签会推动序号，换层则放开视角锁定', () => {

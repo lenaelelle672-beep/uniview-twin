@@ -27,16 +27,14 @@ export interface CameraSnap {
 /** 总览上的用户路径。null 表示这一帧仍要瞬时落位。 */
 export type UserCameraMove = 'back-overview' | 'pose'
 
-/** 视点、机位、爆炸和画布尺寸都没变。fitGeneration 一类依赖抖动不该重放瞬时落位。 */
+/** 同一个取景目标在画布变宽或变窄时仍是同一个取景目标。 */
+export function sameCameraPose(prev: CameraSnap | null, next: CameraSnap): boolean {
+  return prev != null && prev.view === next.view && prev.cam === next.cam && prev.spread === next.spread
+}
+
+/** 面板尺寸变化仍会中断依赖固定包围盒的飞行。 */
 export function sameCameraIntent(prev: CameraSnap | null, next: CameraSnap): boolean {
-  if (prev == null) return false
-  return (
-    prev.view === next.view &&
-    prev.cam === next.cam &&
-    prev.spread === next.spread &&
-    prev.width === next.width &&
-    prev.height === next.height
-  )
+  return prev != null && sameCameraPose(prev, next) && prev.width === next.width && prev.height === next.height
 }
 
 export function userCameraMove(input: {

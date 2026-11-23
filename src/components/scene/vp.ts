@@ -15,27 +15,28 @@ type SnapRig = {
   setFocalOffset?: (x: number, y: number, z: number, enableTransition?: boolean) => Promise<void> | void
   setBoundary?: (box: null | undefined) => void
   update: (delta: number) => void
-  addEventListener?: (type: string, fn: () => void) => void
+  addEventListener?: (type: 'control', fn: () => void) => void
 }
 
-let dragBound = false
+const boundRigs = new WeakSet<SnapRig>()
 
 /** 首屏不带这个包。只有地址栏真有 ?vp= 时才拉。 */
 export function snapViewpoint(rig: SnapRig, token: string, floor: boolean) {
-  if (!dragBound && rig.addEventListener) {
-    dragBound = true
-    rig.addEventListener('controlstart', () => {
-      window.__vpH = false
-    })
-  }
-  window.__twinRig = rig as unknown as Window['__twinRig']
-  if (floor) rig.setBoundary?.(undefined)
   const parts = token.split('~')
   if (parts.length !== 7 && parts.length !== 10) return
   const n = parts.map(Number)
   if (n.some((value) => !Number.isFinite(value))) return
   const fov = n[6] ?? 0
   if (fov < 5 || fov > 120 || n.some((value) => Math.abs(value) > 5000)) return
+  if (!boundRigs.has(rig) && rig.addEventListener) {
+    // control covers both a drag and a wheel step. A click alone leaves the bookmark held.
+    boundRigs.add(rig)
+    rig.addEventListener('control', () => {
+      window.__vpH = false
+    })
+  }
+  window.__twinRig = rig as unknown as Window['__twinRig']
+  if (floor) rig.setBoundary?.(undefined)
   const camera = rig.camera
   if (camera.isPerspectiveCamera && Math.abs(camera.fov - fov) > 0.001) {
     camera.fov = fov
