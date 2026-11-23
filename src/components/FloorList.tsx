@@ -19,7 +19,7 @@ export function FloorList({ open }: FloorListProps) {
   const listRef = useRef<HTMLDivElement>(null)
   const pendingSelect = useRef<ReturnType<typeof setTimeout> | null>(null)
   const strip = !open
-  // 总览 compact / 单层全宽只改 overlay；宽由 .floor-rail 固定，进层不 setSize（D272/D273）。
+  // 总览和单层使用同一栏位宽度，进层不触发画布 resize（D273）。
   const compact = view === 'building' && open
   const rows = useMemo(() => overviewFloorRows(floors), [floors])
   const shown = strip ? stripFloorRows(rows) : rows

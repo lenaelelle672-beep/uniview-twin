@@ -4,15 +4,13 @@
 }
 
 .alarm-drawer {
+  --drawer-start: var(--floor-rail-width);
   position: absolute;
   z-index: 6;
   top: 0;
-  right: auto;
   bottom: 0;
-  left: 232px;
-  inset-inline: auto;
-  inset-inline-start: 232px;
-  width: min(560px, calc(100vw - 232px - 248px - 12px));
+  inset-inline: var(--drawer-start) auto;
+  width: min(560px, 100% - var(--drawer-start) - var(--detail-panel-width) - 12px);
   height: auto;
   max-width: none;
   max-height: none;
@@ -32,35 +30,7 @@
 }
 
 .alarm-drawer.is-floor-collapsed {
-  left: 0;
-  inset-inline-start: 0;
-  width: min(560px, calc(100vw - 248px - 12px));
-}
-
-.app:has(.floor-rail) .alarm-drawer:not(.is-floor-collapsed) {
-  left: 232px;
-  inset-inline-start: 232px;
-  width: min(560px, calc(100vw - 232px - 248px - 12px));
-}
-
-.app:has(.floor-panel.is-strip) .alarm-drawer.is-floor-collapsed {
-  left: 68px;
-  inset-inline-start: 68px;
-  width: min(560px, calc(100vw - 68px - 248px - 12px));
-}
-
-@media (max-width: 1280px) {
-  .app:has(.floor-rail) .alarm-drawer:not(.is-floor-collapsed) {
-    left: 208px;
-    inset-inline-start: 208px;
-    width: min(560px, calc(100vw - 208px - 220px - 12px));
-  }
-
-  .app:has(.floor-panel.is-strip) .alarm-drawer.is-floor-collapsed {
-    left: 52px;
-    inset-inline-start: 52px;
-    width: min(560px, calc(100vw - 52px - 220px - 12px));
-  }
+  --drawer-start: var(--floor-strip-width);
 }
 
 .alarm-drawer.is-strip,
@@ -298,24 +268,4 @@
   margin: 12px 8px;
   color: #1c3148;
   font-weight: 600;
-}
-
-@media (max-width: 1280px) {
-  .alarm-drawer {
-    left: 208px;
-    inset-inline-start: 208px;
-    width: min(520px, calc(100vw - 208px - 220px - 12px));
-  }
-
-  .alarm-drawer.is-floor-collapsed {
-    left: 0;
-    inset-inline-start: 0;
-    width: min(520px, calc(100vw - 220px - 12px));
-  }
-
-  .alarm-drawer.is-strip,
-  .alarm-drawer.is-strip.is-floor-collapsed {
-    width: 48px;
-    min-width: 48px;
-  }
 }

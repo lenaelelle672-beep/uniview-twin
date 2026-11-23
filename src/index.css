@@ -207,6 +207,9 @@ button {
 }
 
 .workspace {
+  --floor-rail-width: 232px;
+  --floor-strip-width: 68px;
+  --detail-panel-width: 248px;
   position: relative;
   flex: 1;
   min-height: 0;
@@ -214,12 +217,12 @@ button {
   display: flex;
 }
 
-/* D273：栏位始终占 232px，compact/全宽只改 overlay，进层不 setSize，画布与 fb2 一样 886。 */
+/* D273：栏位宽度不随视图切换，进层时画布尺寸保持稳定。 */
 .floor-rail {
   position: relative;
   z-index: 4;
   flex: none;
-  width: 232px;
+  width: var(--floor-rail-width);
   align-self: stretch;
   min-height: 0;
   background: #fff;
@@ -242,7 +245,7 @@ button {
   top: 0;
   bottom: 0;
   z-index: 4;
-  width: 232px;
+  width: 100%;
   flex: none;
   border-width: 0 1px 0 0;
   transform: translateZ(0);
@@ -258,7 +261,7 @@ button {
 }
 
 .floor-panel.is-strip {
-  width: 68px;
+  width: var(--floor-strip-width);
   overflow: hidden;
 }
 
@@ -335,7 +338,7 @@ button {
 }
 
 .detail-panel {
-  width: 248px;
+  width: var(--detail-panel-width);
   flex: none;
   border-width: 0 0 0 1px;
 }
@@ -755,24 +758,14 @@ button {
 }
 
 @media (max-width: 1280px) {
-  .floor-rail {
-    width: 208px;
-  }
-
-  .floor-panel {
-    width: 208px;
+  .workspace {
+    --floor-rail-width: 208px;
+    --floor-strip-width: 52px;
+    --detail-panel-width: 220px;
   }
 
   .floor-panel.is-overview-compact {
     width: 88px;
-  }
-
-  .floor-panel.is-strip {
-    width: 52px;
-  }
-
-  .detail-panel {
-    width: 220px;
   }
 
   .brand-text {
@@ -793,6 +786,28 @@ button {
 
   .brand-text {
     display: none;
+  }
+}
+
+@media (max-width: 1100px) {
+  .workspace {
+    --floor-rail-width: 128px;
+  }
+
+  .workspace:has(.floor-panel.is-strip) {
+    --floor-rail-width: var(--floor-strip-width);
+  }
+
+  .floor-panel.is-overview-compact {
+    width: 100%;
+  }
+
+  .floor-panel:not(.is-overview-compact, .is-strip) .floor-items {
+    padding-inline: 4px;
+  }
+
+  .floor-panel:not(.is-overview-compact, .is-strip) .floor-item {
+    padding-inline: 6px;
   }
 }
 
