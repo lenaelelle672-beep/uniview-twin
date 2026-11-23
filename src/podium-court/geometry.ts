@@ -1,9 +1,14 @@
 import { EAST_ROOF_SLAB_M } from '../data/levels'
 import { Earcut } from 'three/src/extras/Earcut.js'
-import { eastUpperOutline, EAST_ROOF_M, PODIUM_HEIGHT_M } from '../scene/massing'
+import { eastUpperOutline, EAST_ROOF_M, finsAlong, podiumFocus, podiumFrontArc, PODIUM_HEIGHT_M } from '../scene/massing'
 import { ARC_CENTER_PAGE, PLAZA_INNER_M, PLAZA_OUTER_M, PLAZA_START_DEG } from '../scene/plan'
 import { pageToWorld } from '../scene/scale'
 import { COURT_DEPTH_M } from '../scene/siteGeometry'
+import {
+  PODIUM_ARCADE_HEIGHT_M,
+  PODIUM_ARCADE_RECESS_M,
+  podiumArcadeGlassOutline,
+} from '../scene/podiumArcadePlan'
 import {
   COURT_CURB_HEIGHT_M, COURT_CURB_WIDTH_M, COURT_CURB_Y_M, COURT_STAIR_SECTORS,
   COURT_STEP_TOP_Y_M, COURT_TERRACE_COUNT, COURT_TREAD_DEPTH_M, RISERS_PER_FLIGHT,
@@ -101,6 +106,57 @@ function addWall(mesh: MeshArrays, ring: Array<[number, number]>, y0: number, y1
 function finish(mesh: MeshArrays): MeshArrays {
   normalizeNormals(mesh)
   return mesh
+}
+
+function arcadeStrip(points: Ring, towardsCourt: number, thickness: number): Ring {
+  const front: Ring = []
+  const back: Ring = []
+  points.forEach(([x, z], i) => {
+    const previous = points[Math.max(i - 1, 0)]
+    const next = points[Math.min(i + 1, points.length - 1)]
+    const dx = next[0] - previous[0]
+    const dz = next[1] - previous[1]
+    const length = Math.hypot(dx, dz)
+    const [nx, nz] = [dz / length, -dx / length]
+    front.push([x + nx * towardsCourt, z + nz * towardsCourt])
+    back.push([x + nx * (towardsCourt - thickness), z + nz * (towardsCourt - thickness)])
+  })
+  return [...front, ...back.reverse()]
+}
+
+function arcadeProfile(x: number, z: number, rotation: number, width: number, depth: number): Ring {
+  const cos = Math.cos(rotation)
+  const sin = Math.sin(rotation)
+  return [
+    [-width / 2, -depth / 2], [width / 2, -depth / 2],
+    [width / 2, depth / 2], [-width / 2, depth / 2],
+  ].map(([u, v]) => [x + cos * u + sin * v, z - sin * u + cos * v])
+}
+
+/** 图 13–15：白铝下框连续转弯，南端宽包边落地，底层门窗留在柱列之后。 */
+export function makeArcadeFinish(): MeshArrays {
+  const mesh = emptyMesh()
+  const arc = podiumFrontArc()
+  const head = PODIUM_ARCADE_HEIGHT_M
+  addSlab(mesh, arcadeStrip(arc, 0.4, 0.46), head - 0.08, head + 0.49)
+  const [south, north] = [arc[0], arc[arc.length - 1]]
+  // 南端端柱在通廊外沿，和门厅玻璃/雨棚下的通行开口错开。
+  addSlab(mesh, arcadeProfile(south[0] + 0.5, south[1] - 0.6, -Math.PI / 2, 1.9, 1.8), 0.14, PODIUM_HEIGHT_M - 0.9)
+  addSlab(mesh, arcadeProfile(north[0] + 0.3, north[1] + 0.4, Math.PI, 1.35, 1.0), head - 0.08, PODIUM_HEIGHT_M - 0.9)
+  return finish(mesh)
+}
+
+export function makeArcadeWindowFrames(): MeshArrays {
+  const mesh = emptyMesh()
+  const outline = podiumArcadeGlassOutline(PODIUM_ARCADE_RECESS_M - 0.12)
+  // podiumArcadeGlassOutline 把两条边合成一圈。沿朝外的那条边布窗挺。
+  const front = outline.slice(0, outline.length / 2)
+  for (const { x, z, rotY } of finsAlong(front, 1.55, podiumFocus(), 0.035)) {
+    addSlab(mesh, arcadeProfile(x, z, rotY, 0.068, 0.11), 0.14, PODIUM_ARCADE_HEIGHT_M)
+  }
+  addSlab(mesh, arcadeStrip(front, 0.08, 0.13), 2.7, 2.78)
+  addSlab(mesh, arcadeStrip(front, 0.1, 0.14), 0.14, 0.29)
+  return finish(mesh)
 }
 
 function addPodiumRoofGrass(mesh: MeshArrays) {

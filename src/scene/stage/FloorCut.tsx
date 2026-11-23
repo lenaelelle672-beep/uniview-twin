@@ -14,6 +14,8 @@ import {
 import { REFLECTIVE_ENV_MATERIALS } from '../../components/scene/LocalEnvironment'
 import { useTwinStore } from '../../store/store'
 import { cutElevation } from './cut'
+import { podiumArcFinMaterial } from '../podiumArcFins'
+import { podiumArcadeColumnMaterial } from '../podiumArcade'
 
 const FloorStencilCap = lazy(() => import('./FloorStencilCap').then((mod) => ({ default: mod.FloorStencilCap })))
 
@@ -26,6 +28,8 @@ const SHELL_MATERIALS = [
   stoneMaterial,
   eaveMaterial,
   baseMaterial,
+  podiumArcFinMaterial,
+  podiumArcadeColumnMaterial,
 ]
 
 function clipMaterial(material: Material | Material[] | undefined, planes: Plane[] | null, clipShadows: boolean) {

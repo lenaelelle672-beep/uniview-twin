@@ -9,12 +9,12 @@ export const PODIUM_ARC_FIN_THICKNESS_M = 0.12
 
 /**
  * 弧廊密肋专用材质，不改共享 finMaterial（塔楼 / 东楼 FinRow 也会变）。
- * 比日间 #c5cad3 更暗一点，提高与浅色裙房墙的对比。
+ * 白铝边框之内用哑光银灰，和暗玻璃保持明暗分格。
  */
 export const podiumArcFinMaterial = new MeshStandardMaterial({
   name: '裙房弧廊密肋',
-  color: '#6f7682',
-  roughness: 0.44,
-  metalness: 0.4,
-  envMapIntensity: 0.32,
+  color: '#a7aeb5',
+  roughness: 0.55,
+  metalness: 0.22,
+  envMapIntensity: 0.4,
 })

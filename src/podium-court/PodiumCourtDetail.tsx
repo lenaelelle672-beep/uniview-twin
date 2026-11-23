@@ -6,6 +6,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { EAST_ROOF_M, PODIUM_HEIGHT_M } from '../scene/massing'
 import { installMeshopt } from '../scene/meshopt'
 import {
+  makeArcadeFinish,
+  makeArcadeWindowFrames,
   makeRoofServices,
   makeGardenBeds,
   makeCourtLandscape,
@@ -183,6 +185,8 @@ export function PodiumCourtDetail() {
   const roof = useMemo(() => makePodiumRoofGrassMesh(), [])
   const eastRoof = useMemo(() => makeEastRoofGrassMesh(), [])
   const services = useMemo(makeRoofServices, [])
+  const arcadeFinish = useMemo(makeArcadeFinish, [])
+  const arcadeWindows = useMemo(makeArcadeWindowFrames, [])
   const beds = useMemo(makeGardenBeds, [])
   const { curb, treads, risers, plants, shrubs } = useMemo(makeCourtLandscape, [])
   const [roofVisible, setRoofVisible] = useState(true)
@@ -197,6 +201,7 @@ export function PodiumCourtDetail() {
   const [eave, setEave] = useState<Material | undefined>(() =>
     materialOf(sceneRoot(scene).getObjectByName('PodiumEave') as Mesh | undefined),
   )
+  const [frame, setFrame] = useState<Material | undefined>()
   const [paving, setPaving] = useState<Material | undefined>(() => {
     const root = sceneRoot(scene)
     return (
@@ -214,6 +219,10 @@ export function PodiumCourtDetail() {
     if (nextGrass !== grass) setGrass(nextGrass)
     if (nextWall !== wall) setWall(nextWall)
     if (nextEave !== eave) setEave(nextEave)
+    if (!frame) {
+      const column = materialOf(root.getObjectByName('PodiumArcadeColumns') as Mesh | undefined)
+      if (column) setFrame(column)
+    }
     if (nextPaving !== paving) setPaving(nextPaving)
 
     const podium = root.getObjectByName('Podium')
@@ -231,6 +240,8 @@ export function PodiumCourtDetail() {
 
   return (
     <group name="PodiumCourtDetail" visible={live}>
+      {eave && <mesh name="PodiumArcadeFinish" material={eave} receiveShadow><ArraysGeometry mesh={arcadeFinish} /></mesh>}
+      {eave && <mesh name="PodiumArcadeWindows" material={grass && frame ? frame : eave} receiveShadow><ArraysGeometry mesh={arcadeWindows} /></mesh>}
       {grass && <mesh name="CourtGardenBeds" material={grass} receiveShadow><ArraysGeometry mesh={beds} /></mesh>}
       {grass && roofVisible ? (
         <mesh name="PodiumRoofGrass" material={grass} receiveShadow={true} castShadow={true}>
