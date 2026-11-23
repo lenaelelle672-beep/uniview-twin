@@ -1,4 +1,5 @@
 import { build as esbuild } from 'esbuild'
+import { assetReleasePlugin } from './scripts/assetReleasePlugin'
 import { authorHelpersAfterHash } from './scripts/authorHelpersPlugin'
 import { decalAfterHash } from './scripts/decalPlugin'
 import { gridAxesAfterHash } from './scripts/gridAxesPlugin'
@@ -378,6 +379,7 @@ export default defineConfig({
     redirectBvhThreeLeaves(),
     stripJsdelivr(),
     cacheWoffFonts(),
+    assetReleasePlugin(),
   ],
   resolve: {
     alias: [
