@@ -7,6 +7,11 @@ interface FloorListProps {
   open: boolean
 }
 
+function prefetchFloorPlan(floorId: string) {
+  // 预取失败后，实际打开图纸时仍可重新请求。
+  if (floorId !== 'B1') void loadFloorPlan(floorId).catch(() => {})
+}
+
 export function FloorList({ open }: FloorListProps) {
   const floors = useTwinStore((state) => state.floors)
   const view = useTwinStore((state) => state.view)
@@ -61,14 +66,21 @@ export function FloorList({ open }: FloorListProps) {
               data-offline={floor.offlineCount}
               aria-label={`${floor.id} ${floor.name}，告警 ${floor.alarmCount}，离线 ${floor.offlineCount}`}
               aria-pressed={selected}
-              onClick={() => {
-                if (floor.id !== 'B1') void loadFloorPlan(floor.id)
+              onClick={(event) => {
+                prefetchFloorPlan(floor.id)
                 if (view === 'floor') {
                   enterFloor(floor.id)
                   return
                 }
+                if (pendingSelect.current != null) {
+                  clearTimeout(pendingSelect.current)
+                  pendingSelect.current = null
+                }
+                if (view === 'blueprint' || event.detail === 0) {
+                  setSelectedFloor(floor.id)
+                  return
+                }
                 // D253：总览单击只选中。双击的第一下先不画高亮，避免挡住进层。
-                if (pendingSelect.current != null) clearTimeout(pendingSelect.current)
                 pendingSelect.current = setTimeout(() => {
                   pendingSelect.current = null
                   setSelectedFloor(floor.id)
@@ -81,11 +93,11 @@ export function FloorList({ open }: FloorListProps) {
                 }
                 emitFloorFly(floor.id)
                 enterFloor(floor.id)
-                if (floor.id !== 'B1') void loadFloorPlan(floor.id)
+                prefetchFloorPlan(floor.id)
               }}
               onMouseEnter={() => {
                 setHoveredFloor(floor.id)
-                if (floor.id !== 'B1') void loadFloorPlan(floor.id)
+                prefetchFloorPlan(floor.id)
               }}
               onMouseLeave={() => setHoveredFloor(null)}
               onFocus={() => setHoveredFloor(floor.id)}

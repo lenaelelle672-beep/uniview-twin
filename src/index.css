@@ -494,6 +494,7 @@ button {
 .blueprint-empty {
   margin: auto;
   color: #3a4a5c;
+  text-align: center;
 }
 
 .blueprint-toolbar {
@@ -526,6 +527,7 @@ button {
   gap: 4px;
 }
 
+.blueprint-empty button,
 .blueprint-zoom button {
   border: 1px solid #8aa0b8;
   background: #fff;

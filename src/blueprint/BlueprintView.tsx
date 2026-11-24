@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { floorSpec, isFloorId } from '../data/floors'
 import { statusLabel } from '../alarms/labels'
+import { isFloorHydrated } from '../floors/cache'
+import { loadFloorPlan } from '../floors/loadFloor'
 import { DEVICE_STATUSES } from '../types'
 import { STATUS_SHAPE } from '../scene/stage/status'
 import { useTwinStore } from '../store/store'
@@ -27,24 +29,26 @@ export function BlueprintView() {
   const floors = useTwinStore((state) => state.floors)
   const selectDesk = useTwinStore((state) => state.selectDesk)
   const [zoom, setZoom] = useState(1)
-  const [planReady, setPlanReady] = useState(selectedFloor === 'B1')
+  const [planLoad, setPlanLoad] = useState<{ floor: string; failed: boolean } | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const planReady = selectedFloor === 'B1' || (selectedFloor !== null && isFloorHydrated(selectedFloor))
 
   useEffect(() => {
-    if (!selectedFloor || !isFloorId(selectedFloor) || selectedFloor === 'B1') {
-      setPlanReady(true)
-      return
-    }
+    if (!selectedFloor || !isFloorId(selectedFloor) || planReady) return
     let cancelled = false
-    setPlanReady(false)
-    void import('../floors/loadFloor').then((mod) =>
-      mod.loadFloorPlan(selectedFloor).then(() => {
-        if (!cancelled) setPlanReady(true)
-      }),
+    setPlanLoad(null)
+    void loadFloorPlan(selectedFloor).then(
+      () => {
+        if (!cancelled) setPlanLoad({ floor: selectedFloor, failed: false })
+      },
+      () => {
+        if (!cancelled) setPlanLoad({ floor: selectedFloor, failed: true })
+      },
     )
     return () => {
       cancelled = true
     }
-  }, [selectedFloor])
+  }, [attempt, planReady, selectedFloor])
 
   if (!selectedFloor || !isFloorId(selectedFloor)) {
     return (
@@ -55,9 +59,13 @@ export function BlueprintView() {
   }
 
   if (!planReady) {
+    const failed = planLoad?.floor === selectedFloor && planLoad.failed
     return (
       <div className="blueprint" role="region" aria-label="蓝图视图">
-        <p className="blueprint-empty">正在加载图纸…</p>
+        <div className="blueprint-empty">
+          <p role="status">{failed ? `${selectedFloor} 图纸加载失败。` : `正在加载 ${selectedFloor} 图纸…`}</p>
+          {failed && <button type="button" onClick={() => setAttempt((value) => value + 1)}>重试</button>}
+        </div>
       </div>
     )
   }
