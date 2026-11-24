@@ -1,10 +1,16 @@
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
 import { loadFloorPlan } from '../floors/loadFloor'
 import { overviewFloorRows, stripFloorRows, writeFloorMarkerProbe } from '../scene/floorMarkers'
 import { useTwinStore } from '../store/store'
 
+export interface PendingFloorSelection {
+  commit: () => void
+  cancel: () => void
+}
+
 interface FloorListProps {
   open: boolean
+  pendingFloor: RefObject<PendingFloorSelection | null>
 }
 
 function prefetchFloorPlan(floorId: string) {
@@ -12,7 +18,7 @@ function prefetchFloorPlan(floorId: string) {
   if (floorId !== 'B1') void loadFloorPlan(floorId).catch(() => {})
 }
 
-export function FloorList({ open }: FloorListProps) {
+export function FloorList({ open, pendingFloor }: FloorListProps) {
   const floors = useTwinStore((state) => state.floors)
   const view = useTwinStore((state) => state.view)
   const selectedFloor = useTwinStore((state) => state.selectedFloor)
@@ -22,7 +28,6 @@ export function FloorList({ open }: FloorListProps) {
   const emitFloorFly = useTwinStore((state) => state.emitFloorFly)
   const setHoveredFloor = useTwinStore((state) => state.setHoveredFloor)
   const listRef = useRef<HTMLDivElement>(null)
-  const pendingSelect = useRef<ReturnType<typeof setTimeout> | null>(null)
   const strip = !open
   // 总览和单层使用同一栏位宽度，进层不触发画布 resize（D273）。
   const compact = view === 'building' && open
@@ -33,12 +38,7 @@ export function FloorList({ open }: FloorListProps) {
     writeFloorMarkerProbe(shown.length)
   }, [shown.length])
 
-  useLayoutEffect(() => {
-    return () => {
-      if (pendingSelect.current != null) clearTimeout(pendingSelect.current)
-      pendingSelect.current = null
-    }
-  }, [view])
+  useLayoutEffect(() => () => pendingFloor.current?.cancel(), [view, pendingFloor])
 
   useLayoutEffect(() => {
     if (!open || !selectedFloor || !listRef.current) return
@@ -67,30 +67,30 @@ export function FloorList({ open }: FloorListProps) {
               aria-label={`${floor.id} ${floor.name}，告警 ${floor.alarmCount}，离线 ${floor.offlineCount}`}
               aria-pressed={selected}
               onClick={(event) => {
+                pendingFloor.current?.cancel()
                 prefetchFloorPlan(floor.id)
                 if (view === 'floor') {
                   enterFloor(floor.id)
                   return
-                }
-                if (pendingSelect.current != null) {
-                  clearTimeout(pendingSelect.current)
-                  pendingSelect.current = null
                 }
                 if (view === 'blueprint' || event.detail === 0) {
                   setSelectedFloor(floor.id)
                   return
                 }
                 // D253：总览单击只选中。双击的第一下先不画高亮，避免挡住进层。
-                pendingSelect.current = setTimeout(() => {
-                  pendingSelect.current = null
+                const commit = () => {
+                  cancel()
                   setSelectedFloor(floor.id)
-                }, 280)
+                }
+                const timer = setTimeout(commit, 280)
+                function cancel() {
+                  clearTimeout(timer)
+                  pendingFloor.current = null
+                }
+                pendingFloor.current = { commit, cancel }
               }}
               onDoubleClick={() => {
-                if (pendingSelect.current != null) {
-                  clearTimeout(pendingSelect.current)
-                  pendingSelect.current = null
-                }
+                pendingFloor.current?.cancel()
                 emitFloorFly(floor.id)
                 enterFloor(floor.id)
                 prefetchFloorPlan(floor.id)

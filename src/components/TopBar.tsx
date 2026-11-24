@@ -3,6 +3,7 @@ import type { QualityTier, ViewMode } from '../types'
 import { SearchBox } from './SearchBox'
 
 interface TopBarProps {
+  onViewChange: (view: ViewMode) => void
   floorListOpen: boolean
   onToggleFloorList: () => void
   alarmOpen: boolean
@@ -21,11 +22,10 @@ const QUALITIES: Array<{ id: QualityTier; label: string }> = [
   { id: 'high', label: '高画质' },
 ]
 
-export function TopBar({ floorListOpen, onToggleFloorList, alarmOpen, onToggleAlarm }: TopBarProps) {
+export function TopBar({ onViewChange, floorListOpen, onToggleFloorList, alarmOpen, onToggleAlarm }: TopBarProps) {
   const view = useTwinStore((state) => state.view)
   const dayNight = useTwinStore((state) => state.dayNight)
   const quality = useTwinStore((state) => state.quality)
-  const setView = useTwinStore((state) => state.setView)
   const setDayNight = useTwinStore((state) => state.setDayNight)
   const setQuality = useTwinStore((state) => state.setQuality)
 
@@ -47,7 +47,7 @@ export function TopBar({ floorListOpen, onToggleFloorList, alarmOpen, onToggleAl
             className={view === item.id ? 'is-active' : undefined}
             aria-label={`视图：${item.label}`}
             aria-pressed={view === item.id}
-            onClick={() => setView(item.id)}
+            onClick={() => onViewChange(item.id)}
           >
             {item.label}
           </button>
