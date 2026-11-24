@@ -258,8 +258,13 @@ export function FloorStageCamera() {
   const scene = useThree((state) => state.scene)
   const size = useThree((state) => state.size)
   const gl = useThree((state) => state.gl)
+  const focused = focusedDeskId ? resolveWorkstationRef(focusedDeskId) : null
+  const deskId = focused && focused.floorId === active ? focused.deskId : null
+  const targetKey = active ? `${active}:${deskId ?? 'slab'}:${focusSeq}` : ''
+  const key = targetKey ? `${targetKey}:${size.width}x${size.height}` : ''
   const presented = useRef(false)
   const framedKey = useRef('')
+  const manualTarget = useRef('')
   const framing = useRef({ active: '', focusSeq: -1, width: 0, height: 0 })
   const flightToken = useRef(0)
   const flightHandoff = useRef(false)
@@ -276,14 +281,21 @@ export function FloorStageCamera() {
     }) | null
     if (!rig?.addEventListener || !rig.removeEventListener) return undefined
     const onStart = () => beginCameraMove('controlstart')
+    const onControl = () => {
+      if (key && framedKey.current === key && !window.__twinFloorPlan?.held && !explodeFramingHeld()) {
+        manualTarget.current = targetKey
+      }
+    }
     const onEnd = () => watchCameraRest(rig, invalidate)
     rig.addEventListener('controlstart', onStart)
+    rig.addEventListener('control', onControl)
     rig.addEventListener('controlend', onEnd)
     return () => {
       rig.removeEventListener('controlstart', onStart)
+      rig.removeEventListener('control', onControl)
       rig.removeEventListener('controlend', onEnd)
     }
-  }, [controls, invalidate])
+  }, [controls, invalidate, key, targetKey])
 
   useFrame(() => {
     presented.current = true
@@ -300,10 +312,7 @@ export function FloorStageCamera() {
 
     const rig = controls as FocusRig | null
     if (!rig || !active) return
-    const focused = focusedDeskId ? resolveWorkstationRef(focusedDeskId) : null
-    const deskId = focused && focused.floorId === active ? focused.deskId : null
-    const key = `${active}:${deskId ?? 'slab'}:${focusSeq}:${size.width}x${size.height}`
-    if (explodeFramingHeld()) {
+    if (manualTarget.current === targetKey || explodeFramingHeld()) {
       framedKey.current = key
       return
     }
@@ -366,14 +375,13 @@ export function FloorStageCamera() {
     const resizeOnly = sameFloor && (committed.width !== size.width || committed.height !== size.height)
     const seen = presented.current || window.__twinFirstFrameAt != null
     const glide = floorFramingGlide({ seen, targetChanged: !sameFloor, resizeOnly })
-    const focused = focusedDeskId ? resolveWorkstationRef(focusedDeskId) : null
-    const deskId = active && focused && focused.floorId === active ? focused.deskId : null
-    const key = active ? `${active}:${deskId ?? 'slab'}:${focusSeq}:${size.width}x${size.height}` : ''
+    if (manualTarget.current !== targetKey) manualTarget.current = ''
     if (explodeFramingHeld()) {
       if (key) framedKey.current = key
       return
     }
-    if (!deskId && stationBlocksPlateFit()) {
+    // 窗口尺寸只改变投影比例。切层或定位新工位时仍由取景逻辑接管。
+    if ((key && manualTarget.current === targetKey) || (!deskId && stationBlocksPlateFit())) {
       if (key) framedKey.current = key
       framing.current = nextFrame
       flightHandoff.current = true
@@ -473,7 +481,7 @@ export function FloorStageCamera() {
         resetFocalOffset(rig)
       })
     }
-  }, [active, camera, controls, focusSeq, focusedDeskId, gl, invalidate, scene, size.height, size.width])
+  }, [active, camera, controls, deskId, focusSeq, gl, invalidate, key, scene, size.height, size.width, targetKey])
 
   // 优先级保持 0。正优先级会关掉 R3F 自己的渲染。
   // 工位时钟往往比这次回调更晚写完。1920 昼景停稳后 demand 不再交帧，
@@ -482,8 +490,7 @@ export function FloorStageCamera() {
     if (window.__twinFloorPlan?.held === true) return
     const rig = controls as FocusRig | null
     if (!explodeAlive.current || !rig || !active || explodeBusy.current || explodeFramingHeld()) return
-    const focused = focusedDeskId ? resolveWorkstationRef(focusedDeskId) : null
-    if (focused && focused.floorId === active) return
+    if (deskId) return
     const stats = window.__twinStationExplode
     const decision = nextStationExplodeFit(
       {
@@ -509,6 +516,7 @@ export function FloorStageCamera() {
     const mark = decision.mark
     const cancelled = () => explodeFramingHeld()
     const takeOverPlateFlight = () => {
+      manualTarget.current = ''
       flightToken.current += 1
       plateFlight.current += 1
     }
