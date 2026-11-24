@@ -17,14 +17,11 @@ export function nextSearchEscapeAction(state: {
 }
 
 export function registerEscapeLayer(id: string, dismiss: () => void): () => void {
-  layers.push({ id, dismiss })
+  const layer = { id, dismiss }
+  layers.push(layer)
   return () => {
-    for (let i = layers.length - 1; i >= 0; i -= 1) {
-      if (layers[i]?.id === id) {
-        layers.splice(i, 1)
-        break
-      }
-    }
+    const index = layers.indexOf(layer)
+    if (index >= 0) layers.splice(index, 1)
   }
 }
 

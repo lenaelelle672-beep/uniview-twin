@@ -58,6 +58,19 @@ describe('Esc 分层', () => {
     expect(dismissTopEscapeLayer()).toBe(false)
   })
 
+  it('旧的清理函数只注销本次注册，可以重复调用', () => {
+    const closed: string[] = []
+    const dropOld = registerEscapeLayer('drawer', () => closed.push('old'))
+    const dropNew = registerEscapeLayer('drawer', () => closed.push('new'))
+
+    dropOld()
+    dropOld()
+    expect(dismissTopEscapeLayer()).toBe(true)
+    expect(closed).toEqual(['new'])
+    dropNew()
+    expect(dismissTopEscapeLayer()).toBe(false)
+  })
+
   it('搜索框聚焦时 Esc 先关列表、再清空、再失焦，不关其它层', () => {
     const log: string[] = []
     let listOpen = true

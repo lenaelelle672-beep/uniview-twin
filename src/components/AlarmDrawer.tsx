@@ -17,6 +17,7 @@ import { buildReportSearch } from '../alarms/reportQuery'
 import { isFloorId } from '../data/floors'
 import { navigateTo } from '../report/navigate'
 import { useTwinStore } from '../store/store'
+import { registerEscapeLayer } from '../ui/escapeLayers'
 import '../alarms/alarm.css'
 
 function notifyOverlayLayout() {
@@ -68,11 +69,7 @@ export function AlarmDrawer({ open, floorListOpen, onClose }: AlarmDrawerProps) 
     if (!dialog.open) dialog.show()
     if (!collapsed) dialog.focus()
     notifyOverlayLayout()
-    let drop = () => {}
-    void import('../ui/escapeLayers').then((mod) => {
-      drop = mod.registerEscapeLayer('alarm-drawer', () => onCloseRef.current())
-    })
-    return () => drop()
+    return registerEscapeLayer('alarm-drawer', () => onCloseRef.current())
   }, [collapsed, floorListOpen, open])
 
   function expandList() {

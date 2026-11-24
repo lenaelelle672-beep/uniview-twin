@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { searchWorkstations, type WorkstationHit } from '../locate/search'
 import { useTwinStore } from '../store/store'
+import { nextSearchEscapeAction, registerEscapeLayer } from '../ui/escapeLayers'
 
 export function SearchBox() {
   const desks = useTwinStore((state) => state.desks)
@@ -22,8 +23,16 @@ export function SearchBox() {
   const armed = focused || shown
   const activeIndex = shown && hits.length > 0 ? Math.min(active, hits.length - 1) : -1
   const activeId = activeIndex >= 0 ? `${listId}-opt-${activeIndex}` : undefined
-  const searchEscRef = useRef({ focused, shown, query: searchQuery })
-  searchEscRef.current = { focused, shown, query: searchQuery }
+  const dismissSearch = () => {
+    const action = nextSearchEscapeAction({ focused, listOpen: shown, query: searchQuery })
+    if (action === 'close-list') setOpen(false)
+    else if (action === 'clear') {
+      setSearchQuery('')
+      setOpen(false)
+    } else if (action === 'blur') inputRef.current?.blur()
+  }
+  const dismissSearchRef = useRef(dismissSearch)
+  dismissSearchRef.current = dismissSearch
 
   useEffect(() => {
     if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' })
@@ -39,25 +48,8 @@ export function SearchBox() {
   }, [shown])
 
   useEffect(() => {
-    if (!armed) return
-    let drop = () => {}
-    void import('../ui/escapeLayers').then((mod) => {
-      drop = mod.registerEscapeLayer('search', () => {
-        const state = searchEscRef.current
-        const action = mod.nextSearchEscapeAction({
-          focused: state.focused,
-          listOpen: state.shown,
-          query: state.query,
-        })
-        if (action === 'close-list') setOpen(false)
-        else if (action === 'clear') {
-          setSearchQuery('')
-          setOpen(false)
-        } else if (action === 'blur') inputRef.current?.blur()
-      })
-    })
-    return () => drop()
-  }, [armed, setSearchQuery])
+    if (armed) return registerEscapeLayer('search', () => dismissSearchRef.current())
+  }, [armed])
 
   function choose(hit: WorkstationHit) {
     focusDevice({ floor: hit.floorId, deskId: hit.deskId })
@@ -86,13 +78,7 @@ export function SearchBox() {
     if (event.key === 'Escape') {
       event.preventDefault()
       event.stopPropagation()
-      if (shown) setOpen(false)
-      else if (searchQuery !== '') {
-        setSearchQuery('')
-        setOpen(false)
-      } else {
-        inputRef.current?.blur()
-      }
+      dismissSearch()
     }
   }
 
