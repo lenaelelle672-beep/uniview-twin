@@ -141,7 +141,10 @@ describe('T134 裙房檐口、屋顶绿化和下沉庭院', () => {
   it('设备基座和通风设备落在屋面上，种植带顶面从鸟瞰可见', () => {
     const { pads, housings, vents, parapet } = makeRoofServices()
     expect(meshBounds(pads).minY).toBeCloseTo(EAST_ROOF_SLAB_M, 5)
-    expect(meshBounds(housings).minY).toBeCloseTo(meshBounds(pads).maxY, 5)
+    const equipmentPadTop = Math.max(...pads.positions.filter((_, i) =>
+      i % 3 === 1 && pads.positions[i - 1] >= 78,
+    ))
+    expect(meshBounds(housings).minY).toBeCloseTo(equipmentPadTop, 5)
     expect(meshBounds(parapet).maxY).toBe(EAST_ROOF_M)
     expect(meshBounds(vents).minY).toBeGreaterThan(meshBounds(housings).minY)
     expect(meshBounds(vents).maxY - meshBounds(housings).maxY).toBeCloseTo(0.12, 5)
@@ -151,6 +154,22 @@ describe('T134 裙房檐口、屋顶绿化和下沉庭院', () => {
       expect(topNormals.length).toBeGreaterThan(0)
       expect(topNormals.every(i => mesh.normals[i * 3 + 1] > 0.99)).toBe(true)
     }
+  })
+
+  it('东楼内弧的浅色屋面能从上方看到，中央略拱起，两端收窄', () => {
+    const parts = makeRoofServices()
+    const surface = new BufferGeometry()
+    surface.setAttribute('position', new Float32BufferAttribute(parts.housings.positions, 3))
+    surface.setIndex(parts.housings.indices)
+    const mesh = new Mesh(surface)
+    const heightAt = (x: number, z: number) =>
+      new Raycaster(new Vector3(x, 100, z), new Vector3(0, -1, 0)).intersectObject(mesh)[0]?.point.y
+    const center = heightAt(64, 49)
+    expect(center).toBeGreaterThan(EAST_ROOF_SLAB_M)
+    expect(heightAt(57.5, 49)).toBeLessThan(center!)
+    expect(heightAt(68, 36)).toBeUndefined()
+    expect(heightAt(68, 63)).toBeUndefined()
+    surface.dispose()
   })
 
   it('细部几何在首帧 +2600ms 之后才挂，不进 hardGate', () => {

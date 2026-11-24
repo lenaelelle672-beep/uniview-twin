@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { floorDeskCount } from '../floors/deskCounts'
-import { clearFloorCache } from '../floors/cache'
+import { clearFloorCache, getFloorPlan } from '../floors/cache'
 import { hydrateAllAboveGrade } from '../floors/hydrateForTests'
 import { createMockData, DESKS_PER_FLOOR } from '../data/mockData'
 import { b1SlabBounds, b1SlabOutline } from '../scene/stage/b1Plan'
@@ -17,13 +17,27 @@ describe('蓝图平面', () => {
     const plan = floorPlanGeometry('F12')
     const desks = planDesks('F12', data.desks, data.devices)
     expect(plan.rooms.some((room) => room.name.includes('会议') || room.name.includes('茶水'))).toBe(true)
-    expect(plan.walls.length).toBeGreaterThan(8)
+    expect(plan.wallPath?.match(/M/g)?.length).toBeGreaterThan(8)
     expect(plan.columns.length).toBeGreaterThan(8)
     expect(desks).toHaveLength(floorDeskCount('F12'))
     const source = data.desks.filter((desk) => desk.floorId === 'F12')
     expect(desks.every((desk) => desk.x === workstationPosition('F12', desk.id).x && desk.z === workstationPosition('F12', desk.id).z)).toBe(true)
     expect(desks.some((desk, index) => desk.x !== source[index].x || desk.z !== source[index].z)).toBe(true)
     expect(new Set(desks.map((desk) => desk.status))).toEqual(new Set(['online', 'idle', 'alarm', 'offline']))
+  })
+
+  it('按图纸端点画出首层和七层全部墙线，包括斜墙和第 800 段之后的墙', () => {
+    for (const id of ['F1', 'F7']) {
+      const plan = getFloorPlan(id)!
+      const walls = plan.walls.filter(({ a, b }) => Math.hypot(b[0] - a[0], b[1] - a[1]) >= 0.2)
+      expect(walls.length).toBeGreaterThan(4000)
+      const geometry = floorPlanGeometry(id)
+      expect(geometry.wallPath?.match(/M/g)).toHaveLength(walls.length)
+      const diagonal = walls.find(({ a, b }) => Math.abs(a[0] - b[0]) > 0.1 && Math.abs(a[1] - b[1]) > 0.1)!
+      for (const wall of [diagonal, walls[walls.length - 1]]) {
+        expect(geometry.wallPath).toContain(`M${wall.a}L${wall.b}`)
+      }
+    }
   })
 
   it('B1 复用地下室房间、扇形和中庭', () => {

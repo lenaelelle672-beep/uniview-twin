@@ -271,8 +271,11 @@ async function bundleSvg(names: GridBindings): Promise<string> {
 }
 
 function assertSvgChunk(source: string): void {
-  if (!source.includes('drei-Svg') || !source.includes('createShapes') || !source.includes('/floor-plan/floor.svg')) {
-    throw new Error('T123：Svg 分包里没有 drei Svg 或本地图纸')
+  if (!source.includes('drei-Svg') || !source.includes('createShapes') || !source.includes('/floor-plan/F01.svg')) {
+    throw new Error('T123：Svg 分包里没有 drei Svg 或 F01 本地图纸')
+  }
+  if (source.includes('/floor-plan/floor.svg')) {
+    throw new Error('T123：Svg 分包仍带着无专图楼层的通用占位')
   }
   if (source.includes('WebGLRenderer') || source.includes('GLTFLoader') || source.includes('OrthographicCamera')) {
     throw new Error('T123：Svg 分包带进了渲染器、GLTF 或正交相机')

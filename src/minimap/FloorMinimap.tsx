@@ -269,6 +269,15 @@ export function FloorMinimap() {
               />
             )
           })}
+          {geometry.wallPath && (
+            <path
+              className="minimap-wall"
+              d={geometry.wallPath}
+              transform={`translate(${-geometry.bounds.minX} ${-geometry.bounds.minZ})`}
+              stroke="#3d4c5c"
+              strokeWidth={WALL_MIN_M}
+            />
+          )}
           {geometry.walls.map((wall, index) => {
             const box = thicken(wall)
             const origin = projectToPlan(box.x - box.w / 2, box.z - box.d / 2, geometry.bounds)

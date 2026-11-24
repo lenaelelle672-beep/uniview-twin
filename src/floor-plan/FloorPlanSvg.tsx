@@ -94,7 +94,15 @@ function sameFit(prev: SvgFit | null, next: SvgFit): boolean {
   )
 }
 
-function Fitted({ plate, shapes, src }: { plate: FloorPlateBox; shapes: number; src: FloorPlanSvgSrc }) {
+function Fitted({
+  plate,
+  shapes,
+  src,
+}: {
+  plate: FloorPlateBox
+  shapes: number
+  src: Exclude<FloorPlanSvgSrc, null>
+}) {
   const inner = useRef<Object3D>(null)
   const invalidate = useThree((state) => state.invalidate)
   const [placement, setPlacement] = useState<SvgFit | null>(null)
@@ -171,6 +179,10 @@ export function FloorPlanSvg({ plate, floorId }: { plate: FloorPlateBox; floorId
     publish({ mounted: false, triangles: 0, shapes: 0, reason: 'idle' }, src)
     void (async () => {
       try {
+        if (src === null) {
+          if (!dead) publish({ mounted: false, triangles: 0, shapes: 0, reason: 'unavailable' }, src)
+          return
+        }
         if (!isLocalFloorPlanSvg(src)) {
           if (!dead) publish({ mounted: false, triangles: 0, shapes: 0, reason: 'remote' }, src)
           return
@@ -196,7 +208,7 @@ export function FloorPlanSvg({ plate, floorId }: { plate: FloorPlateBox; floorId
     }
   }, [src])
 
-  if (shapes == null) return null
+  if (shapes == null || src == null) return null
   return (
     <Suspense fallback={null}>
       <Fitted key={src} plate={plate} shapes={shapes} src={src} />

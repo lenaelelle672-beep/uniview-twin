@@ -19,6 +19,7 @@ import { dismissTopEscapeLayer, resetEscapeLayers } from '../ui/escapeLayers'
 import {
   bindMeasureEscape,
   createDragFramePump,
+  createMeasureGesture,
   createMeasureRaycaster,
   formatMeasureMeters,
   isMeasureClick,
@@ -26,6 +27,7 @@ import {
   measureLinePoints,
   measureRayMissesPickVolume,
   measureSessionKey,
+  pickMeasurePoint,
   placeMeasurePoint,
   pointerToNdc,
   previewMeasureEnd,
@@ -68,6 +70,34 @@ describe('点到点测距拾取', () => {
     expect(isMeasureClick(0, 0)).toBe(true)
     expect(isMeasureClick(4, 4)).toBe(true)
     expect(isMeasureClick(8, 0)).toBe(false)
+  })
+
+  it('手势曾拖过阈值，即使回到起点也不落点', () => {
+    const gesture = createMeasureGesture()
+    const origin = { pointerId: 1, clientX: 30, clientY: 20, isPrimary: true }
+    expect(gesture.start(origin)).toBe(true)
+    gesture.move({ ...origin, clientX: 70 })
+    gesture.move(origin)
+    expect(gesture.finish(origin)).toBe(false)
+    expect(gesture.start(origin)).toBe(true)
+    expect(gesture.finish({ ...origin, clientX: 33 })).toBe(true)
+  })
+
+  it('双指手势和取消的指针不会提交测点', () => {
+    const gesture = createMeasureGesture()
+    const primary = { pointerId: 1, clientX: 10, clientY: 20, isPrimary: true }
+    const second = { ...primary, pointerId: 2, isPrimary: false }
+    expect(gesture.start(second)).toBe(false)
+    expect(gesture.start(primary)).toBe(true)
+    expect(gesture.start(second)).toBe(false)
+    expect(gesture.finish(second)).toBeNull()
+    expect(gesture.finish(primary)).toBe(false)
+    expect(gesture.start(primary)).toBe(true)
+    expect(gesture.cancel(second.pointerId)).toBe(false)
+    expect(gesture.cancel(primary.pointerId)).toBe(true)
+    expect(gesture.finish(primary)).toBeNull()
+    expect(gesture.start(primary)).toBe(true)
+    expect(gesture.finish(primary)).toBe(true)
   })
 
   it('测量射线不开拾取体层', () => {
@@ -125,6 +155,14 @@ describe('点到点测距拾取', () => {
     scene.add(mesh)
     const point = raycastMeasurePoint(rayDown(), scene, false)
     expect(point!.y).toBeCloseTo(3, 3)
+  })
+
+  it('无效的表面交点不能送入距离线几何，继续取下一个有效点', () => {
+    const object = slabAt(0)
+    const invalid = { object, distance: NaN, point: new Vector3(NaN, NaN, NaN) }
+    const valid = { object, distance: 2, point: new Vector3(1, 0, 3) }
+    expect(pickMeasurePoint([invalid, valid], false)).toEqual(valid.point)
+    expect(pickMeasurePoint([invalid], false)).toBeNull()
   })
 
   it('隐藏楼板和封盖量不到；没起名的路面跟 Park 一起量', () => {

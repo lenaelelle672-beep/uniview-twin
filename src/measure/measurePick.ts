@@ -40,6 +40,44 @@ export function isMeasureClick(dx: number, dy: number, threshold = MEASURE_CLICK
   return dx * dx + dy * dy <= threshold * threshold
 }
 
+type MeasurePointer = Pick<PointerEvent, 'pointerId' | 'clientX' | 'clientY'>
+
+export function createMeasureGesture() {
+  let down: (MeasurePointer & { dragged: boolean }) | null = null
+
+  function move(pointer: MeasurePointer) {
+    if (down?.pointerId !== pointer.pointerId) return
+    down.dragged ||= !isMeasureClick(pointer.clientX - down.clientX, pointer.clientY - down.clientY)
+  }
+
+  return {
+    start(pointer: MeasurePointer & { isPrimary: boolean }): boolean {
+      if (down) {
+        // 双指操作交给镜头，即使主指针最终回到起点。
+        if (down.pointerId !== pointer.pointerId) down.dragged = true
+        return false
+      }
+      if (!pointer.isPrimary) return false
+      const { pointerId, clientX, clientY } = pointer
+      down = { pointerId, clientX, clientY, dragged: false }
+      return true
+    },
+    move,
+    finish(pointer: MeasurePointer): boolean | null {
+      if (down?.pointerId !== pointer.pointerId) return null
+      move(pointer)
+      const clicked = !down.dragged
+      down = null
+      return clicked
+    },
+    cancel(pointerId: number): boolean {
+      if (down?.pointerId !== pointerId) return false
+      down = null
+      return true
+    },
+  }
+}
+
 /** 测量射线只开第 0 层。B1Pick 在 PICK_VOLUME_LAYER，不能被量到。 */
 export function createMeasureRaycaster(): Raycaster {
   const raycaster = new Raycaster()
@@ -105,6 +143,8 @@ function clippedByPlane(plane: Plane, point: Vector3): boolean {
  */
 export function pickMeasurePoint(hits: readonly Intersection[], clippingEnabled: boolean): Vector3 | null {
   for (const hit of hits) {
+    const { x, y, z } = hit.point
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) continue
     const object = hit.object
     if (!object.visible || isInstancedPick(object)) continue
     if (!isMeasureSurface(object)) continue

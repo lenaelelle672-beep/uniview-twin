@@ -4,12 +4,10 @@
  * 和 extrude.ts / site.pdf 的挤出楼体分开：那边用标定轮廓挤出楼壳，
  * 这边只预算运行时 SVG 路径，避免面数暴涨。
  *
- * T137：按 floorId 换本地文件。运行时一层是 F1（isFloorId 不认 F01），接到清洗过的 1F 图纸；
- * 无专图的层（含 F9）仍走示意占位，不编造 F09/F10/F11/F22 图纸。
+ * T137：按 floorId 换本地文件。运行时一层是 F1（isFloorId 不认 F01），接到清洗过的 1F 图纸。
+ * 无专图的层不挂 SVG：正交相机仍显示 JSON 室内，但不把通用占位图冒充成该层图纸。
  * 闭合填充放行 rect / polygon。曲线、描边和外链仍在解析前拒绝。
  */
-
-export const FLOOR_PLAN_SVG_URL = '/floor-plan/floor.svg' as const
 
 export const FLOOR_PLAN_SVG_BY_FLOOR = {
   F1: '/floor-plan/F01.svg',
@@ -17,10 +15,10 @@ export const FLOOR_PLAN_SVG_BY_FLOOR = {
 } as const
 
 export type FloorPlanSvgSrc =
-  | typeof FLOOR_PLAN_SVG_URL
   | (typeof FLOOR_PLAN_SVG_BY_FLOOR)[keyof typeof FLOOR_PLAN_SVG_BY_FLOOR]
+  | null
 
-/** T137：F01 清洗后约 241 shapes / 527 三角；占位层仍是 15/30。晚载 OUT hardGate。 */
+/** T137：F01 清洗后约 241 shapes / 527 三角。晚载 OUT hardGate。 */
 export const FLOOR_PLAN_SVG_MAX_SHAPES = 256
 
 export const FLOOR_PLAN_SVG_MAX_TRIANGLES = 640
@@ -36,12 +34,13 @@ const ALLOWED_NS = new Set(['http://www.w3.org/2000/svg', 'http://www.w3.org/199
 const BANNED_TAG =
   /<(?:circle|ellipse|text|image|use|foreignObject|path|polyline|line|script|style|iframe|linearGradient|radialGradient|pattern|filter|mask)\b/i
 
-const LOCAL_FLOOR_PLAN_SVG = new Set<string>([FLOOR_PLAN_SVG_URL, ...Object.values(FLOOR_PLAN_SVG_BY_FLOOR)])
+const LOCAL_FLOOR_PLAN_SVG = new Set<string>(Object.values(FLOOR_PLAN_SVG_BY_FLOOR))
 
 export type FloorPlanSvgReason =
   | 'on'
   | 'unmounted'
   | 'idle'
+  | 'unavailable'
   | 'missing'
   | 'remote'
   | 'over-budget'
@@ -83,11 +82,11 @@ export function floorPlanSvgUrl(floorId: string | null | undefined): FloorPlanSv
   if (floorId && floorId in FLOOR_PLAN_SVG_BY_FLOOR) {
     return FLOOR_PLAN_SVG_BY_FLOOR[floorId as keyof typeof FLOOR_PLAN_SVG_BY_FLOOR]
   }
-  return FLOOR_PLAN_SVG_URL
+  return null
 }
 
-export function isLocalFloorPlanSvg(src: string): boolean {
-  return LOCAL_FLOOR_PLAN_SVG.has(src)
+export function isLocalFloorPlanSvg(src: string | null): src is Exclude<FloorPlanSvgSrc, null> {
+  return src !== null && LOCAL_FLOOR_PLAN_SVG.has(src)
 }
 
 function foreignReference(text: string): boolean {

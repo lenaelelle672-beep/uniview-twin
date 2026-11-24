@@ -172,13 +172,52 @@ function addEastRoofGrass(mesh: MeshArrays) {
   const top = EAST_ROOF_SLAB_M + ROOF_GRASS_THICKNESS_M
   addSlab(mesh, [[right - 3, 11.8], [right, 11.8], [right, 110.2],
     [41.9, 110.2], [44.2, 103.4], [right - 3, 103.4]], EAST_ROOF_SLAB_M, top)
-  addSlab(mesh, [[40.4, 106], [57.2, 52], [60, 52], [43.6, 106]], EAST_ROOF_SLAB_M, top)
+  // 图 09：弧形屋盖嵌在一块连续的种植区内，机组和绿地间留出维护通道。
+  addSlab(mesh, [[40.4, 106], [56.6, 49.2], [56.3, 37], [54.3, 31.6],
+    [75, 31.6], [75, 65.8], [55.8, 65.8], [43.6, 106]], EAST_ROOF_SLAB_M, top)
   addSlab(mesh, [[58, 12.2], [93, 12.2], [93, 16.6], [61, 16.6], [61, 32], [58, 28]], EAST_ROOF_SLAB_M, top)
-  addSlab(mesh, [[60, 53], [75, 53], [75, 58.5], [58.5, 58.5]], EAST_ROOF_SLAB_M, top)
 }
 
 function rect(x: number, z: number, width: number, depth: number): Ring {
   return [[x, z], [x + width, z], [x + width, z + depth], [x, z + depth]]
+}
+
+// Use the inner roof edge on the master plan (04) as the chord of the pale roof in photo 09.
+// Its low rise is estimated from the photograph. The drawing does not identify its construction.
+function addCurvedRoof(pads: MeshArrays, panels: MeshArrays, roof: number) {
+  const rimY = roof + 0.55
+  const courses = 18
+  function section(t: number) {
+    const u = (1 - Math.cos(Math.PI * t)) / 2
+    const z = 34 + 30.5 * u
+    const westX = z < 38 ? 55.6 + (z - 34) * 0.2
+      : z < 49 ? 56.4 + (z - 38) * 0.04 : 56.84 - (z - 49) * 0.31
+    const spread = Math.sin(Math.PI * t)
+    return { westX, z, width: 16 * spread, skew: (u - 0.5) * 3 * spread }
+  }
+  const west: Ring = []
+  const east: Ring = []
+  for (let i = 0; i <= courses; i++) {
+    const s = section(i / courses)
+    west.push([s.westX, s.z])
+    if (i > 0 && i < courses) east.push([s.westX + s.width, s.z + s.skew])
+  }
+  addSlab(pads, [...west, ...east.reverse()], roof, rimY)
+
+  for (let i = 0; i < courses; i++) {
+    // Leave a narrow joint between the pale bands and expose the continuous rim beneath.
+    const rows = [(i + 0.02) / courses, (i + 0.98) / courses].map(t => {
+      const s = section(t)
+      return [0, 0.25, 0.5, 0.75, 1].map(v => pushVertex(panels,
+        s.westX + v * s.width, rimY + 0.035 + s.width * 0.03 * Math.sin(Math.PI * v), s.z + v * s.skew,
+      ))
+    })
+    const [north, south] = rows
+    for (let j = 0; j < north.length - 1; j++) {
+      addTriangle(panels, north[j], south[j], north[j + 1])
+      addTriangle(panels, north[j + 1], south[j], south[j + 1])
+    }
+  }
 }
 
 /** Low equipment banks sit on individual pads along the planted roof margin. */
@@ -189,8 +228,8 @@ export function makeRoofServices() {
   const roof = EAST_ROOF_SLAB_M
   const padTop = roof + 0.18
   const banks = [
-    [59, 18, 21, 12], [62, 34, 15, 13],
-    [62, 63, 17, 10], [54, 76, 24, 15], [50, 94, 26, 8],
+    [59, 18, 21, 12], [78, 34, 15, 13],
+    [62, 66.5, 17, 9], [54, 77, 24, 14], [50, 94, 26, 8],
   ]
   for (const [x, z, width, depth] of banks) {
     addSlab(pads, rect(x, z, width, depth), roof, padTop)
@@ -208,6 +247,7 @@ export function makeRoofServices() {
       }
     }
   }
+  addCurvedRoof(pads, housings, roof)
   // Inner face and coping. The outer curtain already reaches the parapet datum.
   const parapet = emptyMesh()
   const ring = eastUpperOutline()

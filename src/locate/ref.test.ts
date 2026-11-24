@@ -11,7 +11,7 @@ describe('详情坐标单位', () => {
     expect(text).not.toMatch(/\d(?:\.\d+)? m/)
   })
 
-  it('图纸未加载时不拼单位', () => {
-    expect(formatWorkstationPlace('F22', 'F22-1')).toBe('按图纸工位')
+  it('布局未加载时不冒充本层图纸，也不拼单位', () => {
+    expect(formatWorkstationPlace('F22', 'F22-1')).toBe('布局加载中')
   })
 })

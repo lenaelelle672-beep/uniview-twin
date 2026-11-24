@@ -9,6 +9,7 @@ import {
   eastFacadeInward,
   eastFacadeLine,
 } from '../../scene/eastFacadeBands'
+import { makeEastBasePanelJoints } from '../../scene/eastBaseJoints'
 import { EAST_FACE_X, EAST_NORTH_Z, EAST_SOUTH_WALL_Z } from '../../scene/shell/rings'
 import { baseMaterial, curtainMaterial, finMaterial, jointMaterial } from '../../scene/materials'
 import { FinRow } from './Fins'
@@ -32,6 +33,7 @@ export function EastUpperGrilleFins() {
   const middleY = (EAST_FACADE_MID_TOP_M + EAST_FACADE_MID_BOTTOM_M) / 2
   const galleryY = (galleryTop + galleryBottom) / 2
   const galleryHeight = galleryTop - galleryBottom
+  const basePanelJoints = useMemo(() => makeEastBasePanelJoints(), [])
   return (
     <group name="EastUpperGrilleFins">
       <FinRow
@@ -80,6 +82,12 @@ export function EastUpperGrilleFins() {
           <boxGeometry args={[0.87, 0.36, galleryLength]} />
         </mesh>
       </group>
+      <mesh
+        name="EastBaseStoneJoints"
+        geometry={basePanelJoints}
+        material={baseMaterial}
+        receiveShadow
+      />
     </group>
   )
 }

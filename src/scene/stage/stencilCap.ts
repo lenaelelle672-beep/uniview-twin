@@ -35,6 +35,12 @@ export const CAP_PLANE_SIZE = 640
 const _box = new Box3()
 const _corner = new Vector3()
 const _look = new Vector3()
+const _instanceBounds = new WeakMap<InstancedMesh, {
+  geometry: BufferGeometry
+  matrix: InstancedMesh['instanceMatrix']
+  count: number
+  version: number
+}>()
 
 export type StencilMaterials = {
   back: MeshBasicMaterial
@@ -198,6 +204,7 @@ export function materialUsesPlane(material: Material | Material[] | undefined, p
 }
 
 function boxCrossesPlane(box: Box3, plane: Plane): boolean {
+  if (box.isEmpty()) return false
   let kept = false
   let clipped = false
   for (let i = 0; i < 8; i += 1) {
@@ -211,13 +218,26 @@ function boxCrossesPlane(box: Box3, plane: Plane): boolean {
 }
 
 export function meshCrossesClip(mesh: Mesh, plane: Plane): boolean {
-  if ((mesh as InstancedMesh).isInstancedMesh) return true
-  const geometry = mesh.geometry
-  if (!geometry) return false
-  if (!geometry.boundingBox) geometry.computeBoundingBox()
-  if (!geometry.boundingBox) return true
+  const instanced = mesh as InstancedMesh
+  let bounds: Box3 | null
+  if (instanced.isInstancedMesh) {
+    const cached = _instanceBounds.get(instanced)
+    const { geometry, instanceMatrix: matrix, count } = instanced
+    if (!cached || cached.geometry !== geometry || cached.matrix !== matrix ||
+        cached.count !== count || cached.version !== matrix.version) {
+      instanced.computeBoundingBox()
+      _instanceBounds.set(instanced, { geometry, matrix, count, version: matrix.version })
+    }
+    bounds = instanced.boundingBox
+  } else {
+    const geometry = mesh.geometry
+    if (!geometry) return false
+    if (!geometry.boundingBox) geometry.computeBoundingBox()
+    bounds = geometry.boundingBox
+  }
+  if (!bounds) return true
   mesh.updateWorldMatrix(true, false)
-  _box.copy(geometry.boundingBox).applyMatrix4(mesh.matrixWorld)
+  _box.copy(bounds).applyMatrix4(mesh.matrixWorld)
   return boxCrossesPlane(_box, plane)
 }
 

@@ -58,8 +58,10 @@ function probe(): FloorViewTransitionProbe {
   return box.__twinViewTransition
 }
 
-function runTracked(update: () => void | Promise<void>): void {
-  const kind = runDomViewTransition(update)
+function runTracked(nextView: ViewMode, update: () => void | Promise<void>): void {
+  // 在两个 3D 机位之间只淡化画布。返回、测距和剖切按钮始终能接收点击。
+  const blueprint = nextView === 'blueprint' || useTwinStore.getState().view === 'blueprint'
+  const kind = runDomViewTransition(update, blueprint ? '.stage' : '.scene-root')
   const box = probe()
   box.supported = viewTransitionSupported()
   box.last = kind
@@ -141,7 +143,7 @@ export function installFloorViewTransition(): void {
       orig.setView(view)
       return
     }
-    runTracked(() => {
+    runTracked(view, () => {
       orig.setView(view)
       return settleFloorViewDom()
     })
@@ -154,7 +156,7 @@ export function installFloorViewTransition(): void {
       orig.enterFloor(floorId)
       return
     }
-    runTracked(() => {
+    runTracked('floor', () => {
       orig.enterFloor(floorId)
       return settleFloorViewDom()
     })
@@ -165,7 +167,7 @@ export function installFloorViewTransition(): void {
       orig.exitFloor()
       return
     }
-    runTracked(() => {
+    runTracked('building', () => {
       orig.exitFloor()
       return settleFloorViewDom()
     })
@@ -178,7 +180,7 @@ export function installFloorViewTransition(): void {
       orig.setSelectedFloor(floorId)
       return
     }
-    runTracked(() => {
+    runTracked('floor', () => {
       orig.setSelectedFloor(floorId)
       return settleFloorViewDom()
     })
@@ -191,7 +193,7 @@ export function installFloorViewTransition(): void {
       orig.focusDevice(target)
       return
     }
-    runTracked(() => {
+    runTracked('floor', () => {
       orig.focusDevice(target)
       return settleFloorViewDom()
     })
@@ -205,7 +207,7 @@ export function installFloorViewTransition(): void {
       orig.showViewpoint(next)
       return
     }
-    runTracked(() => {
+    runTracked(next.view, () => {
       orig.showViewpoint(next)
       return settleFloorViewDom()
     })

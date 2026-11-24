@@ -11,6 +11,8 @@ import {
   FrontSide,
   Group,
   IncrementWrapStencilOp,
+  InstancedMesh,
+  Matrix4,
   Mesh,
   MeshStandardMaterial,
   NotEqualStencilFunc,
@@ -164,6 +166,23 @@ describe('FloorCut stencil 封盖', () => {
     expect(host.children.filter((child) => child.userData.floorStencilProp !== true)).toHaveLength(0)
     expect(host.getObjectByName('FloorStencilCap')?.visible).toBe(false)
     expect(geometryLive(crossing.geometry)).toBe(true)
+  })
+
+  it('实例网格按全部实例的实际边界判定切面，不把下层竖肋重复画进模板', () => {
+    const plane = new Plane(new Vector3(0, -1, 0), 10)
+    const material = new MeshStandardMaterial()
+    material.clippingPlanes = [plane]
+    const fins = new InstancedMesh(new BoxGeometry(1, 2, 1), material, 2)
+    fins.setMatrixAt(0, new Matrix4().makeTranslation(0, 2, 0))
+    fins.setMatrixAt(1, new Matrix4().makeTranslation(0, 5, 0))
+    fins.instanceMatrix.needsUpdate = true
+    fins.updateMatrixWorld(true)
+
+    expect(isStencilCapSource(fins, plane)).toBe(false)
+
+    fins.setMatrixAt(1, new Matrix4().makeTranslation(0, 10, 0))
+    fins.instanceMatrix.needsUpdate = true
+    expect(isStencilCapSource(fins, plane)).toBe(true)
   })
 
   it('合成器只升级输入和稳定深度，还原后深度格式回去', () => {

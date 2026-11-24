@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { floorSpec, isFloorId } from '../data/floors'
 import { statusLabel } from '../alarms/labels'
 import { isFloorHydrated } from '../floors/cache'
@@ -6,6 +6,7 @@ import { loadFloorPlan } from '../floors/loadFloor'
 import { DEVICE_STATUSES } from '../types'
 import { STATUS_SHAPE } from '../scene/stage/status'
 import { useTwinStore } from '../store/store'
+import { referenceLayoutFloor } from '../floors/source'
 import { COLUMN_SIZE_M, floorPlanGeometry, planDesks, type PlanBounds } from './plan'
 import { StatusMark } from './StatusMark'
 
@@ -32,6 +33,10 @@ export function BlueprintView() {
   const [planLoad, setPlanLoad] = useState<{ floor: string; failed: boolean } | null>(null)
   const [attempt, setAttempt] = useState(0)
   const planReady = selectedFloor === 'B1' || (selectedFloor !== null && isFloorHydrated(selectedFloor))
+  const marks = useMemo(
+    () => (selectedFloor && planReady ? planDesks(selectedFloor, desks, devices) : []),
+    [selectedFloor, planReady, desks, devices],
+  )
 
   useEffect(() => {
     if (!selectedFloor || !isFloorId(selectedFloor) || planReady) return
@@ -73,18 +78,32 @@ export function BlueprintView() {
   const spec = floorSpec(selectedFloor)
   const floor = floors.find((item) => item.id === selectedFloor)
   const geometry = floorPlanGeometry(selectedFloor)
-  const marks = planDesks(selectedFloor, desks, devices)
   const { bounds } = geometry
   const counts = { online: 0, idle: 0, alarm: 0, offline: 0 }
   for (const mark of marks) counts[mark.status] += 1
   const title = floor ? `${floor.id} · ${floor.name}` : `${spec.id} · ${spec.name}`
+  const referenceFloor = referenceLayoutFloor(selectedFloor)
+  const planLabel = referenceFloor
+    ? `${title} 参考布局，复用 ${referenceFloor}，非本层图纸，${marks.length} 个工位`
+    : `${title} 平面蓝图，${marks.length} 个工位`
 
   return (
-    <div className="blueprint" role="region" aria-label="蓝图视图" data-blueprint-floor={selectedFloor}>
+    <div
+      className="blueprint"
+      role="region"
+      aria-label="蓝图视图"
+      data-blueprint-floor={selectedFloor}
+      data-blueprint-reference-floor={referenceFloor ?? undefined}
+    >
       <div className="blueprint-toolbar">
         <p>
           {title}
           <span className="blueprint-count">工位 {marks.length}</span>
+          {referenceFloor && (
+            <span className="blueprint-count" role="note">
+              参考布局（复用 {referenceFloor}，非本层图纸）
+            </span>
+          )}
         </p>
         <div className="blueprint-zoom" role="group" aria-label="蓝图缩放">
           <button type="button" aria-label="缩小蓝图" disabled={zoom <= ZOOM_MIN} onClick={() => setZoom((value) => clampZoom(value / 1.25))}>
@@ -102,7 +121,7 @@ export function BlueprintView() {
         <svg
           viewBox={`0 0 ${bounds.width} ${bounds.depth}`}
           role="img"
-          aria-label={`${title} 平面蓝图，${marks.length} 个工位`}
+          aria-label={planLabel}
           data-desk-count={marks.length}
           data-status-online={counts.online}
           data-status-idle={counts.idle}
@@ -153,6 +172,15 @@ export function BlueprintView() {
               </g>
             )
           })}
+          {geometry.wallPath && (
+            <path
+              className="plan-wall"
+              d={geometry.wallPath}
+              transform={`translate(${-bounds.minX} ${-bounds.minZ})`}
+              stroke="#3d4c5c"
+              strokeWidth={0.16}
+            />
+          )}
           {geometry.walls.map((wall, index) => (
             <rect
               key={`wall-${index}`}

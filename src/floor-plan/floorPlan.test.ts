@@ -288,9 +288,10 @@ describe('平面图接线', () => {
     expect(overlay).not.toMatch(/jsdelivr|unpkg|githack|https?:/)
     expect(overlay).not.toMatch(/from '\.\.\/scene\/extrude'|from '\.\/extrude'/)
     expect(planSvg).toMatch(/extrude\.ts/)
-    expect(planSvg).toMatch(/FLOOR_PLAN_SVG_URL = '\/floor-plan\/floor\.svg'/)
     expect(planSvg).toMatch(/F1: '\/floor-plan\/F01\.svg'/)
     expect(planSvg).toMatch(/F01: '\/floor-plan\/F01\.svg'/)
+    expect(planSvg).not.toMatch(/\/floor-plan\/floor\.svg/)
+    expect(planSvg).toMatch(/return null/)
     expect(planSvg).not.toMatch(/jsdelivr|unpkg|githack/)
     expect(live).toMatch(/FloorPlanSvgSlot plate=\{shot\.plate\} floorId=\{floorId\}/)
 

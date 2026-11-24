@@ -1641,7 +1641,7 @@ interface Window {
   __twinFloorPlanSync?: () => void
   /**
    * T123：正交会话里的本地 SVG 叠层。drei Svg 在平面图相机之后的懒包里。
-   * 离开正交会话时 mounted 为 false。src 永远是站内路径，cdn 永远是 false。
+   * 离开正交会话时 mounted 为 false；本层无专用 SVG 时 src 为 null。cdn 永远是 false。
    */
   __twinFloorPlanSvg?: {
     mounted: boolean

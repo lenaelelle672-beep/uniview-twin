@@ -8,10 +8,10 @@ import { useTwinStore } from '../store/store'
 import {
   bindMeasureEscape,
   createDragFramePump,
+  createMeasureGesture,
   createMeasureRaycaster,
   measureLabelText,
   measureLinePoints,
-  isMeasureClick,
   measureSessionKey,
   placeMeasurePoint,
   pointerToNdc,
@@ -60,7 +60,7 @@ export function MeasureTool() {
     const raycaster = createMeasureRaycaster()
     const pointer = new Vector2()
     const pump = createDragFramePump(invalidate)
-    const down = { x: 0, y: 0, armed: false }
+    const gesture = createMeasureGesture()
     let suppressClick = false
 
     const cast = (event: PointerEvent) => {
@@ -72,14 +72,13 @@ export function MeasureTool() {
 
     const onDown = (event: PointerEvent) => {
       if (event.button !== 0 || event.target !== dom) return
-      down.x = event.clientX
-      down.y = event.clientY
-      down.armed = true
+      if (!gesture.start(event)) return
       suppressClick = false
       pump.start()
     }
 
     const onMove = (event: PointerEvent) => {
+      gesture.move(event)
       const current = segmentRef.current
       if (!current || current.committed) return
       const point = cast(event)
@@ -92,15 +91,13 @@ export function MeasureTool() {
     }
 
     const onUp = (event: PointerEvent) => {
-      const armed = down.armed
-      const dx = event.clientX - down.x
-      const dy = event.clientY - down.y
-      down.armed = false
+      const clicked = gesture.finish(event)
+      if (clicked === null) return
       pump.stop()
-      if (!armed || event.button !== 0) return
-      if (!isMeasureClick(dx, dy)) return
-      // 测距打开时单击不该再选楼、进层或清掉当前层。
+      if (event.button !== 0) return
+      // 拖动后回到原点，浏览器也可能派发 click。不要把它交给楼层拾取。
       suppressClick = true
+      if (!clicked) return
       const point = cast(event)
       if (!point) return
       const next = placeMeasurePoint(segmentRef.current, point)
@@ -108,6 +105,13 @@ export function MeasureTool() {
       segmentRef.current = next
       setSegment(next)
       invalidate()
+    }
+
+    const onCancel = (event: PointerEvent) => {
+      if (gesture.cancel(event.pointerId)) {
+        pump.stop()
+        suppressClick = true
+      }
     }
 
     const stopClick = (event: MouseEvent) => {
@@ -120,6 +124,7 @@ export function MeasureTool() {
     dom.addEventListener('pointerdown', onDown)
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onCancel)
     dom.addEventListener('click', stopClick, true)
     dom.addEventListener('dblclick', stopClick, true)
     return () => {
@@ -127,6 +132,7 @@ export function MeasureTool() {
       dom.removeEventListener('pointerdown', onDown)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onCancel)
       dom.removeEventListener('click', stopClick, true)
       dom.removeEventListener('dblclick', stopClick, true)
     }

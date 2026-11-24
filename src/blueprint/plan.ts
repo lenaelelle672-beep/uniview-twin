@@ -25,7 +25,6 @@ import {
   towerCoreBoxes,
   type BoxSpec,
 } from '../scene/stage/geometry'
-import { pcStatusOf } from '../scene/stage/status'
 import { TOWER } from '../scene/siteGeometry'
 import { workstationPosition } from '../scene/stage/workstationPosition'
 
@@ -63,7 +62,9 @@ export interface FloorPlanGeometry {
   /** 楼板折线。B1 与三维 B1Slab 同为 b1SlabOutline()；塔楼为 null，按 outline 画矩形。 */
   slab: Array<[number, number]> | null
   rooms: PlanRoom[]
+  /** Modelled walls are boxes. Drawing-derived walls retain their original CAD segment endpoints. */
   walls: PlanRect[]
+  wallPath?: string
   columns: PlanPoint[]
   atrium: { cx: number; cz: number; rx: number; rz: number } | null
   fan: Array<[number, number]> | null
@@ -77,6 +78,7 @@ export interface PlanDesk {
 }
 
 const PAD_M = 2
+const drawingGeometry = new WeakMap<FloorPlan, FloorPlanGeometry>()
 
 function room(name: string, box: Aabb): PlanRoom {
   return { name, x0: box.x0, x1: box.x1, z0: box.z0, z1: box.z1 }
@@ -135,7 +137,14 @@ export function floorPlanGeometry(floorId: string): FloorPlanGeometry {
   }
 
   const plan = getFloorPlan(floorId)
-  if (plan) return geometryFromJson(plan)
+  if (plan) {
+    let geometry = drawingGeometry.get(plan)
+    if (!geometry) {
+      geometry = geometryFromJson(plan)
+      drawingGeometry.set(plan, geometry)
+    }
+    return geometry
+  }
 
   const outline = { x0: TOWER.minX, x1: TOWER.maxX, z0: TOWER.minZ, z1: TOWER.maxZ }
   const rooms = [
@@ -179,18 +188,10 @@ function geometryFromJson(plan: FloorPlan): FloorPlanGeometry {
     const box = ringAabb(item.polygon)
     rooms.push({ name: item.name, ...box })
   }
-  const walls: PlanRect[] = []
-  for (const wall of plan.walls) {
-    const dx = wall.b[0] - wall.a[0]
-    const dz = wall.b[1] - wall.a[1]
-    const length = Math.hypot(dx, dz)
-    if (length < 0.2) continue
-    walls.push({
-      x: (wall.a[0] + wall.b[0]) / 2,
-      z: (wall.a[1] + wall.b[1]) / 2,
-      w: Math.abs(dx) < Math.abs(dz) ? 0.16 : length,
-      d: Math.abs(dz) < Math.abs(dx) ? 0.16 : length,
-    })
+  const segments: string[] = []
+  for (const { a, b } of plan.walls) {
+    if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.2) continue
+    segments.push(`M${a}L${b}`)
   }
   return {
     floorId: plan.floorId,
@@ -198,7 +199,8 @@ function geometryFromJson(plan: FloorPlan): FloorPlanGeometry {
     outline,
     slab: plan.outline,
     rooms: rooms.slice(0, 80),
-    walls: walls.slice(0, 800),
+    walls: [],
+    wallPath: segments.join(''),
     columns: plan.columns.map((column) => ({ x: column.x, z: column.z })),
     atrium: null,
     fan: null,
@@ -208,12 +210,16 @@ function geometryFromJson(plan: FloorPlan): FloorPlanGeometry {
 /** 工位落点只走 workstationPosition。状态跟该工位电脑，和三维显示器同一套。 */
 export function planDesks(floorId: string, desks: Desk[], devices: Device[]): PlanDesk[] {
   const marks: PlanDesk[] = []
+  const pcStatus = new Map<string, DeviceStatus>()
+  for (const { type, deskId, status } of devices) {
+    if (type === 'pc' && deskId && !pcStatus.has(deskId)) pcStatus.set(deskId, status)
+  }
   for (const desk of desks
     .filter((desk) => desk.floorId === floorId)
     .sort((desk, other) => desk.index - other.index)) {
     try {
       const position = workstationPosition(floorId, desk.id)
-      marks.push({ id: desk.id, x: position.x, z: position.z, status: pcStatusOf(devices, desk.id) })
+      marks.push({ id: desk.id, x: position.x, z: position.z, status: pcStatus.get(desk.id) ?? 'offline' })
     } catch {
       // 切层时图纸可能尚未进缓存，不能把「楼层图纸尚未加载」抛到控制台。
     }

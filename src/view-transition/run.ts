@@ -8,6 +8,7 @@
 export const DOM_VIEW_TRANSITION_MS = 200
 
 export const FLOOR_VIEW_TRANSITION_CSS = [
+  '.scene-root::view-transition-old(root),.scene-root::view-transition-new(root),',
   '.stage::view-transition-old(root),.stage::view-transition-new(root){',
   `animation-duration:${DOM_VIEW_TRANSITION_MS}ms;`,
   'animation-timing-function:ease-out}',
@@ -28,6 +29,7 @@ export interface FloorViewTransitionPorts {
 }
 
 export type DomViewTransitionKind = 'transition' | 'instant'
+export type TransitionScope = '.stage' | '.scene-root'
 
 interface StageWithViewTransition {
   startViewTransition?: StartDomViewTransition
@@ -64,21 +66,21 @@ function reduced(): boolean {
  * 根快照会在过渡期间覆盖整个页面，让顶栏的第一次真实点击落到 html 上。
  * 因此只使用 Element 的 scoped API；仅有 document API 的浏览器走即时回退。
  */
-export function stageViewTransitionStarter(doc: DocumentWithStage): StartDomViewTransition | null {
-  const stage = doc.querySelector('.stage')
+export function stageViewTransitionStarter(doc: DocumentWithStage, scope: TransitionScope = '.stage'): StartDomViewTransition | null {
+  const stage = doc.querySelector(scope)
   const start = stage?.startViewTransition
   if (typeof start !== 'function') return null
   return (update) => start.call(stage, update)
 }
 
-function browserStart(): StartDomViewTransition | null {
+function browserStart(scope: TransitionScope): StartDomViewTransition | null {
   if (typeof document === 'undefined') return null
-  return stageViewTransitionStarter(document as unknown as DocumentWithStage)
+  return stageViewTransitionStarter(document as unknown as DocumentWithStage, scope)
 }
 
-function starter(): StartDomViewTransition | null {
+function starter(scope: TransitionScope = '.stage'): StartDomViewTransition | null {
   if (ports) return ports.start
-  return browserStart()
+  return browserStart(scope)
 }
 
 export function viewTransitionSupported(): boolean {
@@ -116,8 +118,8 @@ function silence(handle: DomViewTransition): void {
  * 回调可以返回 Promise。浏览器会等它结束再拍新快照。
  * API 在调用回调之前抛错时，改为立刻写入，且只写一次。回调自己抛错则原样冒出来。
  */
-export function runDomViewTransition(update: () => void | Promise<void>): DomViewTransitionKind {
-  const start = starter()
+export function runDomViewTransition(update: () => void | Promise<void>, scope: TransitionScope = '.stage'): DomViewTransitionKind {
+  const start = starter(scope)
   if (start == null || reduced()) {
     void update()
     return 'instant'

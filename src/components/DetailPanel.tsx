@@ -1,4 +1,5 @@
 import { formatWorkstationPlace, resolveWorkstationRef } from '../locate/ref'
+import { referenceLayoutFloor } from '../floors/source'
 import { useTwinStore } from '../store/store'
 import { FocusedAlarmDetail } from './FocusedAlarmDetail'
 
@@ -13,6 +14,7 @@ export function DetailPanel() {
   const status = useTwinStore((state) => state.status)
 
   const floor = floors.find((item) => item.id === selectedFloor)
+  const reference = selectedFloor && referenceLayoutFloor(selectedFloor)
   const deskCount = selectedFloor ? desks.filter((desk) => desk.floorId === selectedFloor).length : 0
   const deviceCount = selectedFloor ? devices.filter((device) => device.floorId === selectedFloor).length : 0
   const deskRef = focusedDeskId ? resolveWorkstationRef(focusedDeskId) : null
@@ -55,6 +57,7 @@ export function DetailPanel() {
             </div>
           </dl>
         )}
+        {reference && <p className="panel-note">平面参考 {reference}</p>}
         {deskRef && (
           <dl className="detail-list">
             <div>

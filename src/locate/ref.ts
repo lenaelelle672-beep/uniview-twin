@@ -51,6 +51,6 @@ export function formatWorkstationPlace(floorId: string, deskId: string): string 
     const place = workstationPosition(floorId, deskId)
     return `东 ${place.x.toFixed(2)}${METER_UNIT}，标高 ${place.y.toFixed(2)}${METER_UNIT}，北 ${(-place.z).toFixed(2)}${METER_UNIT}`
   } catch {
-    return '按图纸工位'
+    return '布局加载中'
   }
 }

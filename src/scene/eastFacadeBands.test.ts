@@ -7,6 +7,13 @@ import { finsAlong } from './massing'
 import { EAST_FACE_X } from './shell/rings'
 import { preloadEastGrilleForQuality } from './eastGrilleAssets'
 import {
+  EAST_BASE_JOINT_W_M,
+  EAST_BASE_PANEL_COURSE_H_M,
+  EAST_BASE_PANEL_TARGET_W_M,
+  eastBasePanelLayout,
+  makeEastBasePanelJoints,
+} from './eastBaseJoints'
+import {
   EAST_FACADE_BANDS_AFTER_FIRST_MS,
   EAST_FACADE_CAP_BOTTOM_M,
   EAST_FACADE_FIN_BOTTOM_M,
@@ -116,5 +123,41 @@ describe('T140 东立面格栅分层', () => {
     expect(mount).toMatch(/vTwinPos\.x </)
     expect(mount).toMatch(/discard;/)
     expect(mount).toMatch(/twin-east-grille-t140-sheet/)
+  })
+
+  it('东立面下层南段按实拍 16 补大板接缝，仍跟上段密肋一起晚载', () => {
+    const layout = eastBasePanelLayout()
+    const lower = eastFacadeInward()
+    expect(layout.faceX).toBeGreaterThan(lower[0])
+    expect(layout.northZ).toBeGreaterThan(69)
+    expect(layout.southZ).toBeLessThan(112)
+    expect(layout.topY).toBeLessThan(19.6)
+    expect(layout.columns).toBeGreaterThanOrEqual(7)
+    expect(layout.columns).toBeLessThanOrEqual(10)
+    expect(layout.rows).toBe(6)
+    expect(EAST_BASE_PANEL_TARGET_W_M).toBeGreaterThan(4)
+    expect(EAST_BASE_PANEL_COURSE_H_M).toBeGreaterThan(2.8)
+    expect(EAST_BASE_JOINT_W_M).toBeLessThan(0.08)
+
+    const geometry = makeEastBasePanelJoints(layout)
+    geometry.computeBoundingBox()
+    const bounds = geometry.boundingBox
+    expect(bounds).not.toBeNull()
+    if (bounds) {
+      expect(bounds.min.x).toBeGreaterThan(layout.faceX)
+      expect(bounds.max.x - bounds.min.x).toBeLessThan(0.05)
+      expect(bounds.min.z).toBeCloseTo(layout.northZ, 2)
+      expect(bounds.max.z).toBeCloseTo(layout.southZ, 2)
+      expect(bounds.min.y).toBeCloseTo(layout.bottomY, 2)
+      expect(bounds.max.y).toBeCloseTo(layout.topY, 2)
+    }
+    geometry.dispose()
+
+    const fins = read('../components/scene/EastUpperGrilleFins.tsx')
+    expect(fins).toMatch(/makeEastBasePanelJoints/)
+    expect(fins).toMatch(/name="EastBaseStoneJoints"/)
+    expect(fins).toMatch(/material=\{baseMaterial\}/)
+    const east = read('../components/scene/EastBlock.tsx')
+    expect(east).not.toMatch(/eastBaseJoints|EastBaseStoneJoints/)
   })
 })

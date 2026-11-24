@@ -6,7 +6,6 @@ import {
   FLOOR_PLAN_SVG_BY_FLOOR,
   FLOOR_PLAN_SVG_MAX_SHAPES,
   FLOOR_PLAN_SVG_MAX_TRIANGLES,
-  FLOOR_PLAN_SVG_URL,
   fitFloorPlanSvg,
   floorPlanSvgUrl,
   inspectFloorPlanSvg,
@@ -15,41 +14,27 @@ import {
 } from './svgPlan'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const svg = readFileSync(join(here, '../../public/floor-plan/floor.svg'), 'utf8')
 const f01 = readFileSync(join(here, '../../public/floor-plan/F01.svg'), 'utf8')
 
 describe('平面图 SVG 门闩', () => {
   it('只认仓库里的本地路径', () => {
-    expect(isLocalFloorPlanSvg(FLOOR_PLAN_SVG_URL)).toBe(true)
     expect(isLocalFloorPlanSvg(FLOOR_PLAN_SVG_BY_FLOOR.F1)).toBe(true)
     expect(isLocalFloorPlanSvg(FLOOR_PLAN_SVG_BY_FLOOR.F01)).toBe(true)
+    expect(isLocalFloorPlanSvg(null)).toBe(false)
     expect(isLocalFloorPlanSvg('https://cdn.example/floor.svg')).toBe(false)
     expect(isLocalFloorPlanSvg('//cdn.example/floor.svg')).toBe(false)
+    expect(isLocalFloorPlanSvg('/floor-plan/floor.svg')).toBe(false)
     expect(isLocalFloorPlanSvg('/floor-plan/other.svg')).toBe(false)
-    expect(FLOOR_PLAN_SVG_URL.startsWith('/')).toBe(true)
     expect(FLOOR_PLAN_SVG_BY_FLOOR.F1.startsWith('/')).toBe(true)
   })
 
-  it('按 floorId 换文件，无图纸的层走示意占位', () => {
+  it('按 floorId 换文件，无专用 SVG 的层不挂通用占位', () => {
     expect(floorPlanSvgUrl('F1')).toBe('/floor-plan/F01.svg')
-    expect(floorPlanSvgUrl('F1')).not.toBe(FLOOR_PLAN_SVG_URL)
     expect(floorPlanSvgUrl('F01')).toBe('/floor-plan/F01.svg')
-    expect(FLOOR_PLAN_SVG_URL).toBe('/floor-plan/floor.svg')
     for (const floorId of ['F2', 'F9', 'F02', 'F08', 'F09', 'F10', 'F11', 'F12', 'F13', 'F22', 'B1', '', undefined, null]) {
-      expect(floorPlanSvgUrl(floorId), String(floorId)).toBe(FLOOR_PLAN_SVG_URL)
+      expect(floorPlanSvgUrl(floorId), String(floorId)).toBeNull()
     }
     expect(Object.keys(FLOOR_PLAN_SVG_BY_FLOOR)).toEqual(['F1', 'F01'])
-  })
-
-  it('本地示意图纸只有直角矩形，面数有上限', () => {
-    const inspection = inspectFloorPlanSvg(svg)
-    expect(inspection.ok).toBe(true)
-    expect(inspection.reason).toBe('on')
-    expect(inspection.shapes).toBe(15)
-    expect(inspection.shapes).toBeLessThanOrEqual(FLOOR_PLAN_SVG_MAX_SHAPES)
-    expect(inspection.triangles).toBe(30)
-    expect(inspection.triangles).toBeLessThanOrEqual(FLOOR_PLAN_SVG_MAX_TRIANGLES)
-    expect(svg).not.toMatch(/<circle|<path|<polygon|<image|<use|url\s*\(/i)
   })
 
   it('F01 清洗图纸是本地闭合填充，对照 1F 主墙和核心筒', () => {
