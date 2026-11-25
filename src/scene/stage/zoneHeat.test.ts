@@ -83,6 +83,9 @@ describe('区域告警热力', () => {
       alarm({ id: 'a4', deviceId: 'missing', floorId: 'B1' }),
     ]
     expect(alarmPointsOnFloor('B1', alarms, devices)).toEqual([{ x: place.x, z: place.z }])
+    const moved = workstationPosition('B1', 'B1-9')
+    const movedDevices = [{ ...devices[0], deskId: 'B1-9' }, ...devices.slice(1)]
+    expect(alarmPointsOnFloor('B1', alarms, movedDevices)).toEqual([{ x: moved.x, z: moved.z }])
     const counts = zoneAlarmCounts('B1', alarms, devices)
     expect(counts).toHaveLength(B1_COLOR_BLOCK_COUNT)
     expect(counts.reduce((sum, count) => sum + count, 0)).toBe(1)

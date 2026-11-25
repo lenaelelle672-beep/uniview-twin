@@ -141,6 +141,20 @@ export function buildWalkPolylines(paths: readonly (readonly XZ[])[] | undefined
   return lines
 }
 
+/** 每对端点是一个独立线段，路径之间不连线。 */
+export function batchWalkPaths(lines: WalkGeometryCache['lines'], pathColors: WalkColorCache['colors']) {
+  const points: Array<[number, number, number]> = []
+  const colors: Array<[number, number, number]> | undefined = pathColors ? [] : undefined
+  for (const [path, line] of lines.entries()) {
+    const tint = pathColors?.[path]
+    for (let i = 1; i < line.length; i++) {
+      points.push(line[i - 1], line[i])
+      if (colors && tint) colors.push(tint[i - 1], tint[i])
+    }
+  }
+  return { points, colors }
+}
+
 export function retainWalkPolylines(
   floorId: string,
   paths: readonly (readonly XZ[])[] | undefined,

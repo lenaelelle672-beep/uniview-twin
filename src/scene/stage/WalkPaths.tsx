@@ -1,9 +1,10 @@
 import { Line } from '@react-three/drei/core/Line'
 import { useStore } from '@react-three/fiber'
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ComponentRef } from 'react'
 import { useTwinStore } from '../../store/store'
 import type { Point } from './corridor'
 import {
+  batchWalkPaths,
   WALK_DASH_SIZE,
   WALK_GAP_SIZE,
   WALK_PATH_BASE,
@@ -32,11 +33,6 @@ function ignoreRaycast() {
   return null
 }
 
-/**
- * 进层后把 plan.walkPaths 画成贴地虚线。
- * drei Line 在 points / vertexColors 换引用时会 dispose LineMaterial 且不新建（D272）。
- * 这里保住两份引用；告警色真变了才换 key，让旧材质在卸载时释放，新线拿到新材质。
- */
 function useWalkPathToggle(enabled: boolean) {
   useEffect(() => {
     if (!enabled || typeof document === 'undefined') return undefined
@@ -151,35 +147,63 @@ export function WalkPaths({ floorId, paths }: { floorId: string; paths?: readonl
   if (!shown) return null
   return (
     <group name="WalkPaths" position={[0, WALK_PATH_LIFT, 0]} renderOrder={WALK_PATH_ORDER}>
-      {geometry.lines.map((line, index) => {
-        const vertexColors = colors.colors?.[index]
-        return (
-          <Line
-            key={`${geometry.key}:${colors.key}:${index}`}
-            name="WalkPath"
-            points={line}
-            color={vertexColors ? '#ffffff' : WALK_PATH_BASE}
-            vertexColors={vertexColors}
-            lineWidth={WALK_PATH_WIDTH}
-            dashed={WALK_PATH_DASHED}
-            dashSize={WALK_DASH_SIZE}
-            gapSize={WALK_GAP_SIZE}
-            transparent
-            opacity={WALK_PATH_OPACITY}
-            depthWrite={false}
-            depthTest
-            blending={WALK_PATH_BLENDING}
-            polygonOffset
-            polygonOffsetFactor={WALK_PATH_POLYGON_OFFSET}
-            polygonOffsetUnits={WALK_PATH_POLYGON_OFFSET}
-            frustumCulled={false}
-            castShadow={false}
-            receiveShadow={false}
-            renderOrder={WALK_PATH_ORDER}
-            raycast={ignoreRaycast}
-          />
-        )
-      })}
+      <WalkPathLines key={`${geometry.key}:${colors.key}`} lines={geometry.lines} colors={colors.colors} />
     </group>
+  )
+}
+
+function WalkPathLines({ lines, colors }: {
+  lines: WalkGeometryCache['lines']
+  colors: WalkColorCache['colors']
+}) {
+  const ref = useRef<ComponentRef<typeof Line>>(null)
+  const batch = useMemo(() => batchWalkPaths(lines, colors), [lines, colors])
+  // drei 按整批累计虚线距离；每条独立路径应从自身的起点重新起算。
+  useLayoutEffect(() => {
+    const geometry = ref.current?.geometry
+    if (!geometry) return
+    const start = geometry.getAttribute('instanceDistanceStart')
+    const end = geometry.getAttribute('instanceDistanceEnd')
+    let segment = 0
+    for (const line of lines) {
+      let distance = 0
+      for (let i = 1; i < line.length; i++, segment++) {
+        const a = line[i - 1]
+        const b = line[i]
+        start.setX(segment, distance)
+        distance += Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])
+        end.setX(segment, distance)
+      }
+    }
+    start.needsUpdate = true
+    end.needsUpdate = true
+  }, [lines, batch])
+
+  return (
+    <Line
+      ref={ref}
+      name="WalkPath"
+      segments
+      points={batch.points}
+      color={colors ? '#ffffff' : WALK_PATH_BASE}
+      vertexColors={batch.colors}
+      lineWidth={WALK_PATH_WIDTH}
+      dashed={WALK_PATH_DASHED}
+      dashSize={WALK_DASH_SIZE}
+      gapSize={WALK_GAP_SIZE}
+      transparent
+      opacity={WALK_PATH_OPACITY}
+      depthWrite={false}
+      depthTest
+      blending={WALK_PATH_BLENDING}
+      polygonOffset
+      polygonOffsetFactor={WALK_PATH_POLYGON_OFFSET}
+      polygonOffsetUnits={WALK_PATH_POLYGON_OFFSET}
+      frustumCulled={false}
+      castShadow={false}
+      receiveShadow={false}
+      renderOrder={WALK_PATH_ORDER}
+      raycast={ignoreRaycast}
+    />
   )
 }

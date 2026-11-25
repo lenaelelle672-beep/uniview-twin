@@ -15,6 +15,7 @@ import {
   WALK_PATH_OPACITY,
   WALK_PATH_ORDER,
   WALK_PATH_POLYGON_OFFSET,
+  batchWalkPaths,
   countAlarmsNear,
   emptyWalkSamples,
   paintWalkOccupancy,
@@ -82,6 +83,18 @@ describe('走廊人流路径', () => {
     const moved = retainWalkPolylines('F12', [[{ x: 0, z: 0 }, { x: 8, z: 0 }, { x: 0, z: 0 }]], first)
     expect(moved).not.toBe(first)
     expect(moved.lines[0]).not.toBe(first.lines[0])
+  })
+
+  it('合批时保留每对端点和端点颜色，两条路径之间没有连线', () => {
+    const lines: Array<Array<[number, number, number]>> = [
+      [[0, 0, 0], [3, 0, 4], [0, 0, 0]],
+      [[50, 0, 5], [51, 0, 5]],
+    ]
+    const tints = paintWalkOccupancy(lines, [{ x: 0, z: 0 }])
+    const batch = batchWalkPaths(lines, tints)
+    expect(batch.points).toEqual([lines[0][0], lines[0][1], lines[0][1], lines[0][2], ...lines[1]])
+    expect(batch.colors).toEqual([tints[0][0], tints[0][1], tints[0][1], tints[0][2], ...tints[1]])
+    expect(batchWalkPaths(lines, null).colors).toBeUndefined()
   })
 
   it('告警色只读热力色，空密度不铺绿，引用在告警坐标不变时保持', () => {
@@ -200,7 +213,7 @@ describe('走廊人流路径', () => {
     expect(view).toMatch(/from '@react-three\/drei\/core\/Line'/)
     expect(view).toMatch(/retainWalkPolylines/)
     expect(view).toMatch(/retainWalkColors/)
-    expect(view).toMatch(/points=\{line\}/)
+    expect(view).toMatch(/points=\{batch\.points\}/)
     expect(view).toMatch(/name="WalkPaths"/)
     expect(view).toMatch(/depthWrite=\{false\}/)
     expect(view).toMatch(/blending=\{WALK_PATH_BLENDING\}/)

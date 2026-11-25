@@ -384,8 +384,11 @@ function RoomLabelsLive({ floorId, labels }: { floorId: string; labels: RoomLabe
     }
     fadeRafRef.current = window.setTimeout(finish, FADE_IN_MS)
   }
-  const characters = roomLabelCharacters(labels)
-  const pointsKey = labels.map((label) => `${label.id}:${label.anchor.join(',')}:${label.label.join(',')}`).join('|')
+  const characters = useMemo(() => roomLabelCharacters(labels), [labels])
+  const pointsKey = useMemo(
+    () => labels.map((label) => `${label.id}:${label.anchor.join(',')}:${label.label.join(',')}`).join('|'),
+    [labels],
+  )
   const points = useMemo(
     () => labels.flatMap((label) => [label.anchor, label.label]),
     // 只跟几何走。每次 render 新数组会让 drei Line 把 LineMaterial dispose 再编一次（D272）。

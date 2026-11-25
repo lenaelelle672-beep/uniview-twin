@@ -83,9 +83,17 @@ export interface AlarmPoint {
   z: number
 }
 
+// 路径告警色与区域热力共用设备表。数据源替换数组时重建索引。
+const devicesByList = new WeakMap<readonly Device[], Map<string, Device>>()
+
 /** 本层能落到工位的告警。没有工位号、或图纸还没把工位排出来的，不参与着色。 */
 export function alarmPointsOnFloor(floorId: string, alarms: readonly Alarm[], devices: readonly Device[]): AlarmPoint[] {
-  const byId = new Map(devices.map((device) => [device.id, device]))
+  let byId = devicesByList.get(devices)
+  if (!byId) {
+    byId = new Map<string, Device>()
+    for (const device of devices) byId.set(device.id, device)
+    devicesByList.set(devices, byId)
+  }
   const points: AlarmPoint[] = []
   for (const alarm of alarms) {
     if (alarm.floorId !== floorId) continue
