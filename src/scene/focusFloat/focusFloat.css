@@ -1,31 +1,64 @@
 .focus-float {
-  min-width: 132px;
-  max-width: 220px;
-  padding: 8px 10px;
-  border: 1px solid rgba(12, 35, 64, 0.18);
-  border-radius: 8px;
-  background: rgba(255, 252, 248, 0.94);
-  color: #0c2340;
-  box-shadow: 0 8px 20px rgba(16, 32, 51, 0.16);
-  font: 600 12px/1.45 "Noto Sans CJK SC", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
   pointer-events: none;
   user-select: none;
+  color: #fff;
+  font: 500 12px/1.4 "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+/* The Html origin is the monitor corner. Keep the tip there at every zoom. */
+.focus-float [data-focus-float] {
+  position: absolute;
+  bottom: 17px;
+  left: 0;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 220px;
+  padding: 5px 10px 6px;
+  border: 2px solid white;
+  border-radius: 8px;
+  background: #322463;
+  box-shadow: 0 2px 8px #10182f66;
+}
+
+.focus-float::before {
+  content: '';
+  position: absolute;
+  left: -2px;
+  bottom: 0;
+  width: 4px;
+  height: 18px;
+  background: #5031a5;
+  box-shadow: 0 0 0 1px white;
+}
+
+.focus-float::after {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: -5px;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #633ace;
+}
+
+.focus-float-heading {
+  color: #dfd4ff;
+  font-size: 10px;
+  letter-spacing: 0.06em;
 }
 
 .focus-float p {
   margin: 0;
 }
 
-.focus-float p + p {
-  margin-top: 2px;
-  font-weight: 500;
+.focus-float-heading + p {
+  font-size: 14px;
+  font-weight: 750;
 }
 
-.focus-float:has([data-status='alarm']) {
-  border-color: #f0c2ba;
-  background: rgba(255, 248, 246, 0.96);
-}
-
-.focus-float:has([data-status='alarm']) .focus-float-status {
-  color: #7a1d16;
+.focus-float [data-status='alarm'] .focus-float-status {
+  color: #ffc1a8;
 }

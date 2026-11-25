@@ -13,6 +13,7 @@ export function FinRow({
   box = false,
   outwardFrom,
   material = finMaterial,
+  include,
 }: {
   points: Array<[number, number]>
   spacing: number
@@ -23,9 +24,13 @@ export function FinRow({
   /** 为 true 时用有厚度的盒子，默认仍是薄平面，避免改到塔楼 / 东楼 FinRow。 */
   box?: boolean
   outwardFrom: [number, number]
+  include?: (fin: FinPoint) => boolean
   material?: Material
 }) {
-  const fins = useMemo(() => finsAlong(points, spacing, outwardFrom, depth * 0.45), [depth, outwardFrom, points, spacing])
+  const fins = useMemo(() => {
+    const row = finsAlong(points, spacing, outwardFrom, depth * 0.45)
+    return include ? row.filter(include) : row
+  }, [depth, include, outwardFrom, points, spacing])
   const geometry = useMemo(() => {
     if (box) {
       // X=沿墙肋宽，Z=法向伸出；实例 rotY 把 +Z 转到外法向。

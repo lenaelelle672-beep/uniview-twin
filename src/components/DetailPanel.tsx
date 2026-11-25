@@ -1,7 +1,9 @@
-import { formatWorkstationPlace, resolveWorkstationRef } from '../locate/ref'
+import { lazy, Suspense } from 'react'
 import { referenceLayoutFloor } from '../floors/source'
 import { useTwinStore } from '../store/store'
 import { FocusedAlarmDetail } from './FocusedAlarmDetail'
+
+const DeskLocation = lazy(() => import('./DeskLocation'))
 
 export function DetailPanel() {
   const selectedFloor = useTwinStore((state) => state.selectedFloor)
@@ -17,7 +19,6 @@ export function DetailPanel() {
   const reference = selectedFloor && referenceLayoutFloor(selectedFloor)
   const deskCount = selectedFloor ? desks.filter((desk) => desk.floorId === selectedFloor).length : 0
   const deviceCount = selectedFloor ? devices.filter((device) => device.floorId === selectedFloor).length : 0
-  const deskRef = focusedDeskId ? resolveWorkstationRef(focusedDeskId) : null
 
   return (
     <aside className="detail-panel" aria-label="详情">
@@ -58,13 +59,10 @@ export function DetailPanel() {
           </dl>
         )}
         {reference && <p className="panel-note">平面参考 {reference}</p>}
-        {deskRef && (
-          <dl className="detail-list">
-            <div>
-              <dt>位置</dt>
-              <dd>{formatWorkstationPlace(deskRef.floorId, deskRef.deskId)}</dd>
-            </div>
-          </dl>
+        {focusedDeskId && (
+          <Suspense fallback={null}>
+            <DeskLocation key={focusedDeskId} deskId={focusedDeskId} />
+          </Suspense>
         )}
         {cam && <p className="panel-hint">固定机位 {cam}</p>}
         {!focusedDeskId && !focusedDeviceId && <p className="panel-note">选择工位后，这里显示人员和设备。</p>}

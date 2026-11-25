@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { BoxGeometry } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import type { FinPoint } from '../../scene/massing'
 import { listFloorSpecs } from '../../data/floors'
 import { eaveMaterial, finMaterial, jointMaterial } from '../../scene/materials'
 import { TOWER_OUTLINE_OVERVIEW } from '../../scene/shell/rings'
@@ -43,26 +44,54 @@ const TOWER_FIN_POINTS = towerFinLoop()
 const TOWER_FIN_FOCUS = towerFocus()
 const TOWER_FIN_SPLIT = splitTowerFinLoops(TOWER_FIN_POINTS)
 
-// 西立面两片幕墙各有两道连续宽铝边，位置沿现有西端轮廓。
-function makeWestFrames() {
-  const outline = TOWER_OUTLINE_OVERVIEW
-  const corners = [outline[0], ...outline.slice(-5, -3), outline.at(-1)!]
-  const sections = corners.map(([x, z]) => new BoxGeometry(1.06, 1, 0.72).translate(x, 0, z))
+// The two exposed end walls are separated by a recessed glass slot.
+const outline = TOWER_OUTLINE_OVERVIEW
+const westEnds = [
+  { start: outline[0], end: outline.at(-1)!, bays: 8 },
+  { start: outline.at(-5)!, end: outline.at(-4)!, bays: 10 },
+]
+
+function onWestSideWall(fin: FinPoint) {
+  return !westEnds.some(({ start, end }) =>
+    Math.abs(fin.x - (start[0] - TOWER_WEST_FIN_DEPTH_M * 0.45)) < 0.001 &&
+    fin.z >= Math.min(start[1], end[1]) && fin.z <= Math.max(start[1], end[1]))
+}
+
+// Normalized to one storey so the shared frames follow each floor through cutaway and explode.
+function makeWestFrames(lower: boolean, transom: boolean) {
+  const sections: BoxGeometry[] = []
+  for (const { start: [x, z0], end: [, z1], bays } of westEnds) {
+    const span = z1 - z0
+    const divisions = lower ? bays / 2 : bays
+    for (let i = 0; i <= divisions; i++) {
+      const jamb = i === 0 || i === divisions
+      sections.push(new BoxGeometry(jamb ? 1.06 : 0.55, 1, jamb ? 0.72 : 0.26)
+        .translate(jamb ? x : x - 0.27, 0, z0 + span * i / divisions))
+    }
+    if (transom) {
+      sections.push(new BoxGeometry(0.22, 0.065, Math.abs(span))
+        .translate(x - 0.48, -0.5 + 0.065 / 2, (z0 + z1) / 2))
+    }
+  }
   const geometry = mergeGeometries(sections)
   sections.forEach(section => section.dispose())
   if (!geometry) throw new Error('塔楼西立面边框为空')
   return geometry
 }
 
-const westFrames = makeWestFrames()
+const lowerFrames = makeWestFrames(true, false)
+const upperFrames = makeWestFrames(false, false)
+const transomFrames = makeWestFrames(false, true)
 
 function FloorFinRow({
   id,
   elevation,
   height,
+  level,
 }: {
   id: string
   elevation: number
+  level: number
   height: number
 }) {
   const hidden = useTwinStore((state) => isFloorShellHidden(state.view, state.selectedFloor, elevation))
@@ -72,7 +101,7 @@ function FloorFinRow({
     <group name={`FloorFins-${id}`}>
       <mesh
         name={`TowerWestFrames-${id}`}
-        geometry={westFrames}
+        geometry={level < 4 ? lowerFrames : level % 2 === 0 ? transomFrames : upperFrames}
         material={eaveMaterial}
         position={[0, elevation + height / 2, 0]}
         scale={[1, height - 0.025, 1]}
@@ -89,6 +118,7 @@ function FloorFinRow({
           thickness={TOWER_WEST_FIN_THICKNESS_M}
           box
           material={finMaterial}
+          include={onWestSideWall}
           outwardFrom={TOWER_FIN_FOCUS}
         />
       ))}
@@ -116,7 +146,7 @@ export function TowerFins() {
   return (
     <group name="TowerFins">
       {floors.map((floor) => (
-        <FloorFinRow key={floor.id} id={floor.id} elevation={floor.elevation} height={floor.height} />
+        <FloorFinRow key={floor.id} id={floor.id} level={floor.level} elevation={floor.elevation} height={floor.height} />
       ))}
     </group>
   )

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Vector3 } from 'three'
-import { COLUMN_SIZE_M, floorPlanGeometry, planDesks, type FloorPlanGeometry, type PlanRect } from '../blueprint/plan'
+import { floorPlanGeometry, planDesks, type FloorPlanGeometry, type PlanRect } from '../blueprint/plan'
+import { DeskLocator } from '../blueprint/DeskLocator'
 import { StatusMark } from '../blueprint/StatusMark'
 import { isFloorId } from '../data/floors'
 import { useTwinStore } from '../store/store'
@@ -141,6 +142,17 @@ export function FloorMinimap() {
     return planDesks(floorId, desks, devices)
   }, [desks, devices, floorId, ready])
 
+  // Camera updates only change the cone. Keep the floor's desk symbols stable while panning.
+  const deskSymbols = useMemo(() => geometry && marks.map((mark) => {
+    const plot = projectToPlan(mark.x, mark.z, geometry.bounds)
+    return (
+      <g key={mark.id} className="minimap-desk" data-desk-id={mark.id}>
+        <StatusMark status={mark.status} cx={plot.x} cy={plot.y} size={MARK_M} />
+      </g>
+    )
+  }), [geometry, marks])
+  const target = useMemo(() => marks.find((mark) => mark.id === focusedDeskId), [marks, focusedDeskId])
+
   useEffect(() => {
     if (!show || !floorId || !geometry) {
       delete window.__twinMinimap
@@ -228,7 +240,7 @@ export function FloorMinimap() {
 
   return (
     <aside className="minimap" data-minimap-root data-minimap-floor={floorId} aria-label="楼层小地图">
-      <p className="minimap-title">{title}</p>
+      <p className="minimap-title">{target ? `${title} · ${target.id}` : title}</p>
       {failed && <p className="minimap-note">图纸没有加载</p>}
       {!failed && !geometry && <p className="minimap-note">正在加载图纸…</p>}
       {geometry && (
@@ -285,27 +297,14 @@ export function FloorMinimap() {
               <rect key={`wall-${index}`} x={origin.x} y={origin.y} width={box.w} height={box.d} className="minimap-wall" />
             )
           })}
-          {geometry.columns.map((column) => {
-            const origin = projectToPlan(column.x, column.z, geometry.bounds)
-            return (
-              <rect
-                key={`column-${column.x}-${column.z}`}
-                x={origin.x - COLUMN_SIZE_M / 2}
-                y={origin.y - COLUMN_SIZE_M / 2}
-                width={COLUMN_SIZE_M}
-                height={COLUMN_SIZE_M}
-                className="minimap-column"
-              />
-            )
-          })}
-          {marks.map((mark) => {
-            const plot = projectToPlan(mark.x, mark.z, geometry.bounds)
-            return (
-              <g key={mark.id} className="minimap-desk" data-desk-id={mark.id}>
-                <StatusMark status={mark.status} cx={plot.x} cy={plot.y} size={MARK_M} selected={mark.id === focusedDeskId} />
-              </g>
-            )
-          })}
+          {geometry.columnPath && (
+            <path
+              className="minimap-column"
+              d={geometry.columnPath}
+              transform={`translate(${-geometry.bounds.minX} ${-geometry.bounds.minZ})`}
+            />
+          )}
+          {deskSymbols}
           {cone && (
             <g data-minimap-cone>
               <polygon points={cone.points} className="minimap-cone" />
@@ -313,6 +312,7 @@ export function FloorMinimap() {
               <circle cx={cone.eyePlotX} cy={cone.eyePlotY} r={0.72} className="minimap-eye" />
             </g>
           )}
+          {target && <DeskLocator desk={target} bounds={geometry.bounds} compact />}
         </svg>
       )}
     </aside>

@@ -4,7 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Group } from 'three'
 import { buildFocusDetail } from '../../alarms/focusDetail'
-import { isFloorHydrated } from '../../floors/cache'
+import { loadFloorPlan } from '../../floors/loadFloor'
 import { resolveWorkstationRef } from '../../locate/ref'
 import { useTwinStore } from '../../store/store'
 import {
@@ -60,10 +60,13 @@ export function FocusFloatCard() {
     if (anchor || view !== 'floor') return
     const deskId = focusFloatDeskId(devices, { deskId: focusedDeskId, deviceId: focusedDeviceId })
     const ref = deskId ? resolveWorkstationRef(deskId) : null
-    if (!ref || (ref.floorId !== 'B1' && isFloorHydrated(ref.floorId))) return
-    const timer = window.setTimeout(() => setRetry((value) => value + 1), 200)
-    return () => window.clearTimeout(timer)
-  }, [anchor, devices, focusedDeskId, focusedDeviceId, retry, view])
+    if (!ref || ref.floorId === 'B1') return
+    let active = true
+    void loadFloorPlan(ref.floorId).then(() => {
+      if (active) setRetry((value) => value + 1)
+    }, () => {})
+    return () => { active = false }
+  }, [anchor, devices, focusedDeskId, focusedDeviceId, view])
 
   useEffect(() => {
     const node = document.createElement('style')
@@ -95,13 +98,15 @@ export function FocusFloatCard() {
       <mesh name="FocusFloatBounds" position={box.center} visible={false} raycast={() => null} frustumCulled={false}>
         <boxGeometry args={box.size} />
         <BBAnchor name="FocusFloatCorner" anchor={FOCUS_FLOAT_CORNER} position={corner}>
-          <Html center position={[0, 0, 0]} pointerEvents="none" zIndexRange={[3, 0]} className="focus-float">
+          <Html position={[0, 0, 0]} pointerEvents="none" zIndexRange={[3, 0]} className="focus-float">
             <div
+              role="status"
               data-focus-float=""
               data-focus-desk={anchor.deskId}
               data-focus-device={detail.device?.id ?? ''}
               data-status={detail.device?.status ?? ''}
             >
+              <strong className="focus-float-heading">已定位工位</strong>
               {lines.map((line) => (
                 <p key={line.role} className={line.role === 'status' ? 'focus-float-status' : undefined}>
                   {line.text}

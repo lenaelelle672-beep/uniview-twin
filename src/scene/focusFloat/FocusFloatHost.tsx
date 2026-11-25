@@ -16,6 +16,7 @@ const FOCUS_FLOAT_AFTER_FIRST_MS = 2600
  * drei Html 和 BBAnchor 只活在下面那个懒包里，和测距的 Html 各走各的。
  */
 export function FocusFloatHost() {
+  const view = useTwinStore((state) => state.view)
   const focusedDeskId = useTwinStore((state) => state.focusedDeskId)
   const focusedDeviceId = useTwinStore((state) => state.focusedDeviceId)
   const devices = useTwinStore((state) => state.devices)
@@ -30,7 +31,8 @@ export function FocusFloatHost() {
     const tick = () => {
       if (cancelled) return
       const first = window.__twinFirstFrameAt
-      if (first != null && performance.now() - first >= FOCUS_FLOAT_AFTER_FIRST_MS) {
+      // A direct-to-floor visit can finish locating without ever drawing the overview.
+      if (view === 'floor' || (first != null && performance.now() - first >= FOCUS_FLOAT_AFTER_FIRST_MS)) {
         void import('./FocusFloatCard').then((mod) => {
           if (!cancelled) setCard(() => mod.FocusFloatCard)
         })
@@ -43,7 +45,7 @@ export function FocusFloatHost() {
       cancelled = true
       if (raf) window.cancelAnimationFrame(raf)
     }
-  }, [deskKey])
+  }, [deskKey, view])
 
   if (!deskKey || !Card) return null
   return <Card />

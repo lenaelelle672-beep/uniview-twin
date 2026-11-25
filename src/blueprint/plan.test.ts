@@ -19,6 +19,12 @@ describe('蓝图平面', () => {
     expect(plan.rooms.some((room) => room.name.includes('会议') || room.name.includes('茶水'))).toBe(true)
     expect(plan.wallPath?.match(/M/g)?.length).toBeGreaterThan(8)
     expect(plan.columns.length).toBeGreaterThan(8)
+    expect(plan.columns).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 'C1', w: 0.801, d: 0.901, shape: 'rect' }),
+      expect.objectContaining({ shape: 'round', w: 1.195, d: 1.195 }),
+    ]))
+    expect(plan.columnPath.match(/M/g)).toHaveLength(plan.columns.length)
+    expect(plan.columnPath.match(/a/g)).toHaveLength(plan.columns.filter((column) => column.shape === 'round').length * 2)
     expect(desks).toHaveLength(floorDeskCount('F12'))
     const source = data.desks.filter((desk) => desk.floorId === 'F12')
     expect(desks.every((desk) => desk.x === workstationPosition('F12', desk.id).x && desk.z === workstationPosition('F12', desk.id).z)).toBe(true)
@@ -48,6 +54,8 @@ describe('蓝图平面', () => {
     expect(plan.atrium).not.toBeNull()
     expect(plan.walls.length).toBeGreaterThan(4)
     expect(COLUMN_SIZE_M).toBeGreaterThan(0.4)
+    expect(plan.columns.every((column) => column.w === COLUMN_SIZE_M && column.d === COLUMN_SIZE_M && column.shape === 'rect')).toBe(true)
+    expect(plan.columnPath.match(/M/g)).toHaveLength(plan.columns.length)
   })
 
   it('B1 楼板、核心筒、柱和工位与三维 B1 同一套坐标', () => {

@@ -22,6 +22,8 @@ describe('工位搜索', () => {
     const byIp = searchWorkstations(data, ips.pc)
     expect(byIp[0]).toMatchObject({ deskId: 'F12-66', floorId: 'F12', pcIp: ips.pc })
 
+    expect(byIp[0].subtitle).toContain('F12-66')
+
     const fuzzy = searchWorkstations(data, '10.12.0.6')
     expect(fuzzy.length).toBeLessThanOrEqual(10)
     expect(fuzzy.some((hit) => hit.deskId === 'F12-66')).toBe(true)

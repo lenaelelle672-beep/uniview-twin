@@ -1,5 +1,5 @@
 import { getFloorPlan } from '../floors/cache'
-import type { FloorPlan } from '../floors/types'
+import type { FloorColumn, FloorPlan } from '../floors/types'
 import type { Desk, Device, DeviceStatus } from '../types'
 import {
   B1_ATRIUM,
@@ -50,11 +50,6 @@ export interface PlanRoom {
   z1: number
 }
 
-export interface PlanPoint {
-  x: number
-  z: number
-}
-
 export interface FloorPlanGeometry {
   floorId: string
   bounds: PlanBounds
@@ -65,7 +60,10 @@ export interface FloorPlanGeometry {
   /** Modelled walls are boxes. Drawing-derived walls retain their original CAD segment endpoints. */
   walls: PlanRect[]
   wallPath?: string
-  columns: PlanPoint[]
+  /** 柱保留图纸的宽深与圆/方截面；fallback 使用舞台默认柱尺寸。 */
+  columns: FloorColumn[]
+  /** 所有柱合成的世界坐标 SVG path；视图只需平移到各自的 viewBox。 */
+  columnPath: string
   atrium: { cx: number; cz: number; rx: number; rz: number } | null
   fan: Array<[number, number]> | null
 }
@@ -95,6 +93,30 @@ function wallRects(boxes: BoxSpec[]): PlanRect[] {
   return boxes.filter(isPlanWall).map((box) => ({ x: box.x, z: box.z, w: box.w, d: box.d }))
 }
 
+function fallbackColumns(points: Array<{ x: number; z: number }>): FloorColumn[] {
+  return points.map((point, index) => ({
+    id: `fallback-column-${index + 1}`,
+    x: point.x,
+    z: point.z,
+    w: COLUMN_SIZE_M,
+    d: COLUMN_SIZE_M,
+    shape: 'rect',
+  }))
+}
+
+function columnPath(columns: readonly FloorColumn[]): string {
+  return columns
+    .map((column) => {
+      const left = column.x - column.w / 2
+      const top = column.z - column.d / 2
+      if (column.shape === 'rect') return `M${left},${top}h${column.w}v${column.d}h${-column.w}Z`
+      const rx = column.w / 2
+      const ry = column.d / 2
+      return `M${left},${column.z}a${rx},${ry} 0 1,1 ${column.w},0a${rx},${ry} 0 1,1 ${-column.w},0Z`
+    })
+    .join('')
+}
+
 function shift(boxes: BoxSpec[], dx: number, dz: number): BoxSpec[] {
   return boxes.map((box) => ({ ...box, x: box.x + dx, z: box.z + dz }))
 }
@@ -113,6 +135,7 @@ export function floorPlanGeometry(floorId: string): FloorPlanGeometry {
   if (floorId === 'B1') {
     const outline = b1SlabBounds()
     const core = b1CoreOffset()
+    const columns = fallbackColumns(b1Columns())
     const rooms = [
       room('核心筒', B1_CORE),
       room('厨房', KITCHEN),
@@ -130,7 +153,8 @@ export function floorPlanGeometry(floorId: string): FloorPlanGeometry {
       slab: b1SlabOutline(),
       rooms,
       walls,
-      columns: b1Columns(),
+      columns,
+      columnPath: columnPath(columns),
       atrium: { cx: B1_ATRIUM.cx, cz: B1_ATRIUM.cz, rx: B1_ATRIUM.rx, rz: B1_ATRIUM.rz },
       fan: fanOutline(),
     }
@@ -147,6 +171,7 @@ export function floorPlanGeometry(floorId: string): FloorPlanGeometry {
   }
 
   const outline = { x0: TOWER.minX, x1: TOWER.maxX, z0: TOWER.minZ, z1: TOWER.maxZ }
+  const columns = fallbackColumns(towerColumns())
   const rooms = [
     room('核心筒', CORE),
     ...MEETINGS.map((box, index) => room(`会议室 ${index + 1}`, box)),
@@ -160,7 +185,8 @@ export function floorPlanGeometry(floorId: string): FloorPlanGeometry {
     slab: null,
     rooms,
     walls: wallRects([...towerCoreBoxes(), ...meetingGlassBoxes()]),
-    columns: towerColumns(),
+    columns,
+    columnPath: columnPath(columns),
     atrium: null,
     fan: null,
   }
@@ -193,6 +219,7 @@ function geometryFromJson(plan: FloorPlan): FloorPlanGeometry {
     if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.2) continue
     segments.push(`M${a}L${b}`)
   }
+  const columns = plan.columns
   return {
     floorId: plan.floorId,
     bounds: boundsOf(outline),
@@ -201,7 +228,8 @@ function geometryFromJson(plan: FloorPlan): FloorPlanGeometry {
     rooms: rooms.slice(0, 80),
     walls: [],
     wallPath: segments.join(''),
-    columns: plan.columns.map((column) => ({ x: column.x, z: column.z })),
+    columns,
+    columnPath: columnPath(columns),
     atrium: null,
     fan: null,
   }

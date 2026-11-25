@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
 import { floorSpec, isFloorId } from '../data/floors'
 import { statusLabel } from '../alarms/labels'
 import { isFloorHydrated } from '../floors/cache'
@@ -7,7 +7,8 @@ import { DEVICE_STATUSES } from '../types'
 import { STATUS_SHAPE } from '../scene/stage/status'
 import { useTwinStore } from '../store/store'
 import { referenceLayoutFloor } from '../floors/source'
-import { COLUMN_SIZE_M, floorPlanGeometry, planDesks, type PlanBounds } from './plan'
+import { floorPlanGeometry, planDesks, type PlanBounds, type PlanDesk } from './plan'
+import { DeskLocator } from './DeskLocator'
 import { StatusMark } from './StatusMark'
 
 const MARK_M = 0.46
@@ -24,6 +25,10 @@ function worldY(z: number, bounds: PlanBounds) {
 
 export function BlueprintView() {
   const selectedFloor = useTwinStore((state) => state.selectedFloor)
+  return <FloorBlueprint key={selectedFloor} selectedFloor={selectedFloor} />
+}
+
+function FloorBlueprint({ selectedFloor }: { selectedFloor: string | null }) {
   const focusedDeskId = useTwinStore((state) => state.focusedDeskId)
   const desks = useTwinStore((state) => state.desks)
   const devices = useTwinStore((state) => state.devices)
@@ -79,6 +84,7 @@ export function BlueprintView() {
   const floor = floors.find((item) => item.id === selectedFloor)
   const geometry = floorPlanGeometry(selectedFloor)
   const { bounds } = geometry
+  const target = marks.find((mark) => mark.id === focusedDeskId)
   const counts = { online: 0, idle: 0, alarm: 0, offline: 0 }
   for (const mark of marks) counts[mark.status] += 1
   const title = floor ? `${floor.id} · ${floor.name}` : `${spec.id} · ${spec.name}`
@@ -191,41 +197,18 @@ export function BlueprintView() {
               className="plan-wall"
             />
           ))}
-          {geometry.columns.map((column) => (
-            <rect
-              key={`column-${column.x}-${column.z}`}
-              x={worldX(column.x, bounds) - COLUMN_SIZE_M / 2}
-              y={worldY(column.z, bounds) - COLUMN_SIZE_M / 2}
-              width={COLUMN_SIZE_M}
-              height={COLUMN_SIZE_M}
+          {geometry.columnPath && (
+            <path
               className="plan-column"
+              d={geometry.columnPath}
+              transform={`translate(${-bounds.minX} ${-bounds.minZ})`}
             />
+          )}
+          {marks.map((mark) => (
+            <DeskButton key={mark.id} mark={mark} x={worldX(mark.x, bounds)} y={worldY(mark.z, bounds)}
+              selected={mark.id === focusedDeskId} selectDesk={selectDesk} />
           ))}
-          {marks.map((mark) => {
-            const selected = mark.id === focusedDeskId
-            return (
-              <g
-                key={mark.id}
-                role="button"
-                tabIndex={0}
-                className="plan-desk"
-                data-desk-id={mark.id}
-                data-status={mark.status}
-                data-shape={STATUS_SHAPE[mark.status]}
-                aria-label={`${mark.id} ${statusLabel(mark.status)}`}
-                aria-pressed={selected}
-                onClick={() => selectDesk(mark.id)}
-                onKeyDown={(event) => {
-                  if (event.key !== 'Enter' && event.key !== ' ') return
-                  event.preventDefault()
-                  selectDesk(mark.id)
-                }}
-              >
-                <circle className="plan-hit" cx={worldX(mark.x, bounds)} cy={worldY(mark.z, bounds)} r={0.68} />
-                <StatusMark status={mark.status} cx={worldX(mark.x, bounds)} cy={worldY(mark.z, bounds)} size={MARK_M} selected={selected} />
-              </g>
-            )
-          })}
+          {target && <DeskLocator desk={target} bounds={bounds} zoom={zoom} />}
         </svg>
       </div>
       <ul className="blueprint-legend" aria-label="工位状态图例">
@@ -243,6 +226,30 @@ export function BlueprintView() {
     </div>
   )
 }
+
+const DeskButton = memo(function DeskButton({ mark, x, y, selected, selectDesk }: {
+  mark: PlanDesk
+  x: number
+  y: number
+  selected: boolean
+  selectDesk: (id: string) => void
+}) {
+  return (
+    <g role="button" tabIndex={0} className="plan-desk" data-desk-id={mark.id}
+      data-status={mark.status} data-shape={STATUS_SHAPE[mark.status]}
+      aria-label={`${mark.id} ${statusLabel(mark.status)}`} aria-pressed={selected}
+      onClick={() => selectDesk(mark.id)}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return
+        event.preventDefault()
+        selectDesk(mark.id)
+      }}
+    >
+      <circle className="plan-hit" cx={x} cy={y} r={0.68} />
+      <StatusMark status={mark.status} cx={x} cy={y} size={MARK_M} selected={selected} />
+    </g>
+  )
+})
 
 function clampZoom(value: number) {
   return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(value * 1000) / 1000))
