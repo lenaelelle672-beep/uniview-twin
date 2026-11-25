@@ -29,6 +29,7 @@ import { commitInstanceMatrices, markInstanceMatrixDynamic } from '../scene/inst
 import { ALARM_MARKER_ORDER, MONITOR_LAYER } from '../scene/overlayOrder'
 import { INTERIOR_WALL_H } from './interiorWall'
 import type { FloorPlan, FloorWall } from './types'
+import { workspaceFinish } from './workspaceFinish'
 
 const WALL_H = INTERIOR_WALL_H
 const wallBoxGeometry = new BoxGeometry(1, WALL_H, 1)
@@ -130,7 +131,7 @@ function addSlab(content: Group, plan: FloorPlan) {
   slab.translate(0, -SLAB_M, 0)
   const plate = new Group()
   plate.name = 'FloorPlate'
-  const slabMesh = new Mesh(slab, slabMaterial)
+  const slabMesh = new Mesh(slab, workspaceFinish(plan.floorId)?.floor ?? slabMaterial)
   slabMesh.name = 'FloorSlab'
   slabMesh.receiveShadow = true
   slabMesh.frustumCulled = false
@@ -171,11 +172,12 @@ function addStructure(content: Group, plan: FloorPlan): InstancedMesh | null {
   addInstances(content, 'FloorColumns', columnGeometry, columnMaterial, columnSlots)
   addInstances(content, 'FloorWalls', wallBoxGeometry, coreWallMaterial, opaqueWalls)
   addInstances(content, 'FloorGlass', wallBoxGeometry, meetingGlassMaterial, glassWalls, { castShadow: false })
+  const finish = workspaceFinish(plan.floorId)
   const stations = new Group()
   stations.name = 'Workstations'
-  addInstances(stations, 'WorkstationDesks', deskGeometry, deskMaterial, deskSlots)
-  addInstances(stations, 'WorkstationChairs', deskChairGeometry, chairMaterial, deskSlots)
-  const monitors = addInstances(stations, 'WorkstationMonitors', monitorGeometry, monitorMaterial, deskSlots, {
+  addInstances(stations, 'WorkstationDesks', finish?.desk ?? deskGeometry, finish?.deskFinish ?? deskMaterial, deskSlots)
+  addInstances(stations, 'WorkstationChairs', finish?.chair ?? deskChairGeometry, finish?.chairFinish ?? chairMaterial, deskSlots)
+  const monitors = addInstances(stations, 'WorkstationMonitors', finish?.monitor ?? monitorGeometry, monitorMaterial, deskSlots, {
     colors: offline,
     renderOrder: ALARM_MARKER_ORDER,
     layer: MONITOR_LAYER,
@@ -277,11 +279,12 @@ export async function buildPrebuiltInteriorSliced(
   await addInstancesChunked(content, 'FloorGlass', wallBoxGeometry, meetingGlassMaterial, glassWalls, breathe, {
     castShadow: false,
   })
+  const finish = workspaceFinish(plan.floorId)
   const stations = new Group()
   stations.name = 'Workstations'
-  await addInstancesChunked(stations, 'WorkstationDesks', deskGeometry, deskMaterial, deskSlots, breathe)
-  await addInstancesChunked(stations, 'WorkstationChairs', deskChairGeometry, chairMaterial, deskSlots, breathe)
-  const monitors = await addInstancesChunked(stations, 'WorkstationMonitors', monitorGeometry, monitorMaterial, deskSlots, breathe, {
+  await addInstancesChunked(stations, 'WorkstationDesks', finish?.desk ?? deskGeometry, finish?.deskFinish ?? deskMaterial, deskSlots, breathe)
+  await addInstancesChunked(stations, 'WorkstationChairs', finish?.chair ?? deskChairGeometry, finish?.chairFinish ?? chairMaterial, deskSlots, breathe)
+  const monitors = await addInstancesChunked(stations, 'WorkstationMonitors', finish?.monitor ?? monitorGeometry, monitorMaterial, deskSlots, breathe, {
     colors: offline,
     renderOrder: ALARM_MARKER_ORDER,
     layer: MONITOR_LAYER,

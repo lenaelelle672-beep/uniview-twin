@@ -1,7 +1,8 @@
 import type { BufferGeometry } from 'three'
 import type { Device, DeviceType } from '../../types'
 import { resolveWorkstationRef } from '../../locate/ref'
-import { deskGeometry, monitorGeometry } from './geometry'
+import { deskGeometry } from './geometry'
+import { workspaceMonitor } from '../../floors/workspaceFinish'
 import { workstationPosition } from './workstationPosition'
 
 /**
@@ -150,7 +151,7 @@ export function focusedOutlineShells(
   const desk = deskOutlinePose(floorId, focusedDeskId)
   if (desk) shells.push({ name: 'DeskOutline', geometry: deskGeometry, pose: desk })
   const device = deviceOutlinePose(floorId, focusedDeviceId, devices)
-  if (device) shells.push({ name: 'DeviceOutline', geometry: monitorGeometry, pose: device })
+  if (device) shells.push({ name: 'DeviceOutline', geometry: workspaceMonitor(floorId), pose: device })
   return shells
 }
 

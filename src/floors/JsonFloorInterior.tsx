@@ -1,3 +1,4 @@
+import { workspaceFinish } from './workspaceFinish'
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { BoxGeometry, Color, type BufferGeometry, type Mesh } from 'three'
 import { MeasureSurface } from '../scene/pick/MeasureSurface'
@@ -212,7 +213,7 @@ function JsonFloorReady({
       onDoubleClick={(event) => event.stopPropagation()}
     >
       <group name="FloorPlate">
-        <mesh ref={setSlabMesh} name="FloorSlab" geometry={slab} material={slabMaterial} receiveShadow />
+        <mesh ref={setSlabMesh} name="FloorSlab" geometry={slab} material={workspaceFinish(spec.id)?.floor ?? slabMaterial} receiveShadow />
         <MeasureSurface name="PickBvh:measure-slab" target={slabMesh} />
       </group>
       <ZoneHeat floorId={spec.id} />
@@ -227,7 +228,7 @@ function JsonFloorReady({
         slots={glassWalls}
         castShadow={false}
       />
-      <Workstations slots={slots} colors={colors} />
+      <Workstations slots={slots} colors={colors} floorId={spec.id} />
       <FloorMultiOutlines floorId={spec.id} />
       <FocusedDeskOutlines floorId={spec.id} />
       <InstancedSlots name="OfficeDesks" geometry={officeDeskGeometry} material={woodMaterial} slots={officeSlots} />

@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { floorSpec } from '../data/floors'
 import { getFloorPlan } from './cache'
-import { buildPrebuiltInterior, peekPrebuiltInterior } from './floorInteriorMesh'
+import { buildPrebuiltInterior, buildPrebuiltInteriorSliced, peekPrebuiltInterior } from './floorInteriorMesh'
 import { hydrateFloorFromDisk } from './hydrateForTests'
+import { monitorGeometry } from '../scene/stage/geometry'
+import { monitorMaterial } from '../scene/stage/materials'
+import { workspaceFinish } from './workspaceFinish'
 
 describe('D283 各层室内几何', () => {
   it('同一层只建一次，墙和楼板留在缓存里', () => {
@@ -19,6 +22,19 @@ describe('D283 各层室内几何', () => {
     const walls = first.content.getObjectByName('FloorWalls') as { count?: number } | undefined
     expect(walls?.count).toBeGreaterThan(1000)
     expect(first.uploaded).toBe(false)
+  })
+
+  it('F12 预建复用同一套家具，状态着色只画在屏幕上', async () => {
+    hydrateFloorFromDisk('F12')
+    const plan = getFloorPlan('F12')!
+    const built = await buildPrebuiltInteriorSliced(floorSpec('F12'), plan, async () => {})
+    const finish = workspaceFinish('F12')!
+    expect(built.monitors?.geometry).toBe(finish.monitor)
+    expect(built.monitors?.material).toBe(monitorMaterial)
+    expect(built.monitors?.count).toBe(plan.desks.length)
+    expect(finish.monitor.getAttribute('position').count).toBe(24)
+    expect(finish.monitor.getAttribute('position').array).toEqual(monitorGeometry.getAttribute('position').array.slice(0, 72))
+    expect(workspaceFinish('F7')).toBeUndefined()
   })
 
   it('预热走主场景 compileAsync，上传不绘制，外壳裁切平面数为 1', () => {

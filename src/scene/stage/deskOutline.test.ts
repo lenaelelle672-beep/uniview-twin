@@ -7,7 +7,8 @@ import { hydrateFloorFromDisk } from '../../floors/hydrateForTests'
 import type { Device } from '../../types'
 import { DEPTH_PROXY_LAYER, MONITOR_LAYER } from '../overlayOrder'
 import { PICK_VOLUME_LAYER } from '../pickLayers'
-import { deskGeometry, monitorGeometry } from './geometry'
+import { deskGeometry } from './geometry'
+import { workspaceMonitor } from '../../floors/workspaceFinish'
 import { workstationPosition } from './workstationPosition'
 import {
   ALARM_OUTLINE_COLOR,
@@ -85,7 +86,7 @@ describe('聚焦工位 Outlines', () => {
     expect(deskOnly[0]?.geometry).toBe(deskGeometry)
     const both = focusedOutlineShells('F12', 'F12-66', 'F12-66-PC', devices)
     expect(both.map((shell) => shell.name)).toEqual(['DeskOutline', 'DeviceOutline'])
-    expect(both[1]?.geometry).toBe(monitorGeometry)
+    expect(both[1]?.geometry).toBe(workspaceMonitor('F12'))
   })
 
   it('描边挂在可挂 mesh 上，demand 要 invalidate，不进实例父级', () => {
@@ -294,7 +295,7 @@ describe('进层告警和搜索多描边', () => {
     const logic = read('deskOutline.ts')
     expect(logic).not.toMatch(/softShadows|DemandLoop|cameraRest|frameSchedule|balancedFx|OutlinePass/)
     expect(logic).toMatch(/geometry: deskGeometry/)
-    expect(logic).toMatch(/geometry: monitorGeometry/)
+    expect(logic).toMatch(/geometry: workspaceMonitor\(floorId\)/)
   })
 
   it('框选接在告警后面、搜索前面，告警工位保持红色', () => {

@@ -4,16 +4,18 @@ import { chairMaterial, deskMaterial, monitorMaterial } from './materials'
 import type { Slot } from './layout'
 import { deskChairGeometry, deskGeometry, monitorGeometry } from './geometry'
 import { InstancedSlots } from './instancedSlots'
+import { workspaceFinish } from '../../floors/workspaceFinish'
 
 /** 真实工位。父级 Suspense 未就绪时不挂，楼板和外壳先留在外面。 */
-export function WorkstationMeshes({ slots, colors }: { slots: Slot[]; colors: Color[] }) {
+export function WorkstationMeshes({ slots, colors, floorId }: { slots: Slot[]; colors: Color[]; floorId?: string }) {
+  const finish = floorId ? workspaceFinish(floorId) : undefined
   return (
     <group name="Workstations">
-      <InstancedSlots name="WorkstationDesks" geometry={deskGeometry} material={deskMaterial} slots={slots} />
-      <InstancedSlots name="WorkstationChairs" geometry={deskChairGeometry} material={chairMaterial} slots={slots} />
+      <InstancedSlots name="WorkstationDesks" geometry={finish?.desk ?? deskGeometry} material={finish?.deskFinish ?? deskMaterial} slots={slots} />
+      <InstancedSlots name="WorkstationChairs" geometry={finish?.chair ?? deskChairGeometry} material={finish?.chairFinish ?? chairMaterial} slots={slots} />
       <InstancedSlots
         name="WorkstationMonitors"
-        geometry={monitorGeometry}
+        geometry={finish?.monitor ?? monitorGeometry}
         material={monitorMaterial}
         slots={slots}
         colors={colors}

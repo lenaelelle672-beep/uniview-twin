@@ -10,10 +10,10 @@ const WorkstationMeshes = lazy(() =>
 )
 
 /** 楼板之外的工位。chunk 未到时先出低模盒，不把外壳打回空白。 */
-export function Workstations({ slots, colors }: { slots: Slot[]; colors: Color[] }) {
+export function Workstations({ slots, colors, floorId }: { slots: Slot[]; colors: Color[]; floorId?: string }) {
   return (
     <Suspense fallback={<WorkstationSkeleton slots={slots} />}>
-      <WorkstationMeshes slots={slots} colors={colors} />
+      <WorkstationMeshes slots={slots} colors={colors} floorId={floorId} />
     </Suspense>
   )
 }
