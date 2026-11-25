@@ -47,6 +47,10 @@ describe('T139 南入口雨棚', () => {
     expect(SOUTH_ENTRANCE_STEP_RISE_M).toBeLessThanOrEqual(0.16)
     const top = layout.steps[0]
     const front = layout.steps[layout.steps.length - 1]
+    expect(top.x0).toBeCloseTo(layout.pierWest.x0)
+    expect(top.x1).toBeCloseTo(layout.pierEast.x1)
+    expect(front.x0).toBeLessThan(top.x0)
+    expect(front.x1).toBeGreaterThan(top.x1)
     expect(top.z0).toBeLessThan(layout.canopySouthZ)
     expect(front.z1).toBeGreaterThan(layout.canopySouthZ)
     expect(top.y1).toBeGreaterThan(front.y1)
@@ -67,8 +71,8 @@ describe('T139 南入口雨棚', () => {
     const box = geometry.boundingBox
     expect(box).not.toBeNull()
     if (!box) return
-    expect(box.min.x).toBeCloseTo(layout.canopyWestX, 3)
-    expect(box.max.x).toBeCloseTo(layout.canopyEastX, 3)
+    expect(box.min.x).toBeCloseTo(layout.steps.at(-1)!.x0, 3)
+    expect(box.max.x).toBeCloseTo(layout.steps.at(-1)!.x1, 3)
     expect(box.max.z).toBeCloseTo(layout.steps[layout.steps.length - 1].z1, 3)
     expect(box.min.z).toBeCloseTo(layout.landing.z0, 3)
     expect(box.max.y).toBeGreaterThan(layout.canopyTopY)

@@ -42,7 +42,8 @@ describe('T145 裙房弧廊下层架空长廊', () => {
     original.forEach((point, index) => {
       const next = lower[index]
       if (index === 0 || index === original.length - 1) {
-        expect(next[1]).toBe(SOUTH_LOBBY_WEST[1])
+        const along = (next[0] - SOUTH_LOBBY_WEST[0]) / (SOUTH_LOBBY_EAST[0] - SOUTH_LOBBY_WEST[0])
+        expect(next[1]).toBeCloseTo(SOUTH_LOBBY_WEST[1] + along * (SOUTH_LOBBY_EAST[1] - SOUTH_LOBBY_WEST[1]), 6)
         expect(original[index][1] - next[1]).toBeGreaterThan(7)
         return
       }

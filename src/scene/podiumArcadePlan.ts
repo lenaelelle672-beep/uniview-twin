@@ -1,4 +1,4 @@
-import { SOUTH_LOBBY_EAST, SOUTH_LOBBY_WEST, finsAlong, podiumFocus, podiumFrontArc, podiumOutline, type FinPoint } from './massing'
+import { SOUTH_LOBBY_EAST, SOUTH_LOBBY_WEST, SOUTH_LOBBY_SLOPE, finsAlong, podiumFocus, podiumFrontArc, podiumOutline, type FinPoint } from './massing'
 
 /** 下层架空净高。须明显低于裙房通高，给上段 T144 密肋留出可读高度。 */
 export const PODIUM_ARCADE_HEIGHT_M = 5.8
@@ -31,7 +31,8 @@ function recessedArc(recess: number): Array<[number, number]> {
 export function podiumLowerOutline(recess = PODIUM_ARCADE_RECESS_M): Array<[number, number]> {
   const arc = recessedArc(recess)
   const rear = podiumOutline().slice(arc.length)
-  rear[rear.length - 1] = [rear[rear.length - 1][0], SOUTH_LOBBY_WEST[1]]
+  const x = rear[rear.length - 1][0]
+  rear[rear.length - 1] = [x, SOUTH_LOBBY_WEST[1] + (x - SOUTH_LOBBY_WEST[0]) * SOUTH_LOBBY_SLOPE]
   return [...arc, ...rear]
 }
 

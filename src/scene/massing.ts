@@ -99,6 +99,7 @@ export function eastLowerOutline(): Array<[number, number]> {
 // Endpoints of the recessed south lobby traced from the simplified F01 shell.
 export const SOUTH_LOBBY_WEST: [number, number] = [49, 99.2]
 export const SOUTH_LOBBY_EAST: [number, number] = [62.3, 98.5]
+export const SOUTH_LOBBY_SLOPE = (SOUTH_LOBBY_EAST[1] - SOUTH_LOBBY_WEST[1]) / (SOUTH_LOBBY_EAST[0] - SOUTH_LOBBY_WEST[0])
 // The dark return between the entrance surround and the south stone wall (photos 11 and 17).
 export const SOUTH_SCREEN_EAST_X = 70
 export const SOUTH_SCREEN_RECESS_M = 1.2

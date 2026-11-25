@@ -1,4 +1,4 @@
-import { BoxGeometry, Matrix4, Object3D, PlaneGeometry } from 'three'
+import { BoxGeometry, Color, Float32BufferAttribute, Matrix4, Object3D, PlaneGeometry } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { BufferGeometry } from 'three'
 import {
@@ -7,12 +7,15 @@ import {
   SOUTH_CANOPY_SOFFIT_H_M,
   SOUTH_LOBBY_WEST,
   SOUTH_LOBBY_EAST,
+  SOUTH_LOBBY_SLOPE,
   SOUTH_SCREEN_EAST_X,
   SOUTH_SCREEN_RECESS_M,
   eastCantileverUndercroftBackOutline,
   eastLowerOutline,
   eastUpperOutline,
+  podiumOutline,
 } from './massing'
+import { PODIUM_ARCADE_HEIGHT_M, podiumSpandrelOutline } from './podiumArcadePlan'
 import { stampStoneWallUv } from './stoneUv'
 
 /**
@@ -86,7 +89,7 @@ export function southEntranceLayout(): SouthEntranceLayout {
     x0: bayWestX + 0.85,
     x1: bayEastX - 0.85,
     y0: canopyTopY + 0.5,
-    y1: midTopY - 1.45,
+    y1: midTopY - 2.2,
     z: midSouthZ - 0.8,
   }
   const landingH = 0.1
@@ -95,12 +98,15 @@ export function southEntranceLayout(): SouthEntranceLayout {
   const stepRise = SOUTH_ENTRANCE_STEP_RISE_M
   const stepTread = SOUTH_ENTRANCE_STEP_TREAD_M
   const topZ0 = canopySouthZ - SOUTH_ENTRANCE_STEP_OVERLAP_M
+  // Photo 17: the top tread passes both jambs, and each lower tread returns around its sides.
+  const landingWest = canopyWestX + jambInset
+  const landingEast = canopyEastX - jambInset
   const steps = Array.from({ length: SOUTH_ENTRANCE_STEP_COUNT }, (_, i) => {
     const level = SOUTH_ENTRANCE_STEP_COUNT - i
     const y1 = forecourtY + level * stepRise
     const z0 = topZ0 + i * stepTread
     const z1 = topZ0 + (i + 1) * stepTread
-    return { x0: bayWestX, x1: bayEastX, z0, z1, y0: 0.04, y1 }
+    return { x0: landingWest - i * stepTread, x1: landingEast + i * stepTread, z0, z1, y0: 0.04, y1 }
   })
   const landingZ1 = steps[0]?.z0 ?? topZ0
   return {
@@ -124,15 +130,15 @@ export function southEntranceLayout(): SouthEntranceLayout {
     midNorthZ,
     window,
     glass: {
-      x0: SOUTH_LOBBY_WEST[0] + 1.2,
-      x1: SOUTH_LOBBY_EAST[0] - 0.7,
+      x0: SOUTH_LOBBY_WEST[0] + 0.08,
+      x1: SOUTH_LOBBY_EAST[0] - 0.08,
       y0: landingY + landingH,
       y1: soffitY - 0.65,
       z: SOUTH_LOBBY_WEST[1] + 0.15,
     },
     landing: {
-      x0: bayWestX,
-      x1: bayEastX,
+      x0: landingWest,
+      x1: landingEast,
       z0: SOUTH_LOBBY_EAST[1],
       z1: landingZ1,
       y: landingY,
@@ -222,6 +228,24 @@ export function buildSouthEntranceStoneGeometry(layout = southEntranceLayout()):
       boxAt(step.x1 - step.x0, h, step.z1 - step.z0, (step.x0 + step.x1) / 2, (step.y0 + step.y1) / 2, (step.z0 + step.z1) / 2, h),
     )
   }
+  for (let i = 1; i < steps.length; i++) {
+    const step = steps[i]
+    const back = steps[0].z0
+    const h = step.y1 - step.y0
+    for (const [x0, x1] of [[step.x0, steps[i - 1].x0], [steps[i - 1].x1, step.x1]]) {
+      parts.push(boxAt(x1 - x0, h, step.z0 - back, (x0 + x1) / 2, step.y0 + h / 2, (back + step.z0) / 2, h))
+    }
+  }
+  // Finish the exposed end of the arcade beam behind the entrance with the same stone as the jambs.
+  const rearZ = SOUTH_LOBBY_EAST[1]
+  const ends = podiumSpandrelOutline(podiumOutline()).filter(([, z]) => z === rearZ)
+  if (ends.length === 2) {
+    const [left, right] = ends.map(([x]) => x).sort((a, b) => a - b)
+    const height = soffitY - PODIUM_ARCADE_HEIGHT_M
+    const facing = new PlaneGeometry(right - left, height).translate((left + right) / 2, height / 2, rearZ + 0.015)
+    stampStoneWallUv(facing, height)
+    parts.push(facing.translate(0, PODIUM_ARCADE_HEIGHT_M, 0))
+  }
   const merged = mergeGeometries(parts)
   parts.forEach((geometry) => geometry.dispose())
   if (!merged) throw new Error('南入口石材几何为空')
@@ -255,16 +279,35 @@ export function southCanopySoffitStripGeometry(layout = southEntranceLayout()): 
   return new BoxGeometry(SOUTH_CANOPY_STRIP_W_M, SOUTH_CANOPY_STRIP_DROP_M, Math.max(depth, 0.5))
 }
 
+// Turn both the glazing and its hardware onto the diagonal F01 lobby wall.
+function alignLobbyPane(geometry: BufferGeometry, layout: SouthEntranceLayout) {
+  const angle = Math.atan(-SOUTH_LOBBY_SLOPE)
+  return geometry.translate(-SOUTH_LOBBY_WEST[0], 0, -layout.glass.z)
+    .rotateY(angle).translate(SOUTH_LOBBY_WEST[0], 0, layout.glass.z)
+}
+
 export function southEntranceGlassGeometry(layout = southEntranceLayout()): BufferGeometry {
   const { glass } = layout
   const geometry = new BoxGeometry(glass.x1 - glass.x0, glass.y1 - glass.y0, 0.08)
   geometry.translate((glass.x0 + glass.x1) / 2, (glass.y0 + glass.y1) / 2, glass.z)
-  return geometry
+  return alignLobbyPane(geometry, layout)
 }
 
 export function southEntranceWindowGeometry(layout = southEntranceLayout()): BufferGeometry {
   const { window } = layout
-  const geometry = new BoxGeometry(window.x1 - window.x0, window.y1 - window.y0, 0.08)
+  const height = window.y1 - window.y0
+  // The canopy and the overhang shelter the upper glass. The low band still sees the open forecourt.
+  const geometry = new BoxGeometry(window.x1 - window.x0, height, 0.08, 1, 8, 1)
+  const positions = geometry.getAttribute('position')
+  const colors = new Float32Array(positions.count * 3)
+  const lower = new Color('#829cb4')
+  const upper = new Color('#313d49')
+  const color = new Color()
+  for (let i = 0; i < positions.count; i++) {
+    const t = positions.getY(i) / height + 0.5
+    color.copy(lower).lerp(upper, Math.max(0, Math.min(1, (t - 0.25) * 8))).toArray(colors, i * 3)
+  }
+  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3))
   geometry.translate((window.x0 + window.x1) / 2, (window.y0 + window.y1) / 2, window.z)
   return geometry
 }
@@ -275,16 +318,30 @@ export function southEntranceFrames(layout = southEntranceLayout()): BufferGeome
   for (const opening of [layout.glass, layout.window]) {
     const width = opening.x1 - opening.x0
     const height = opening.y1 - opening.y0
-    const bays = Math.round(width / 1.35)
+    const lobby = opening === layout.glass
+    const cx = (opening.x0 + opening.x1) / 2
     const z = opening.z + 0.09
-    for (let i = 0; i <= bays; i++) {
-      const x = opening.x0 + width * i / bays
+    const firstPart = parts.length
+    const jambs = lobby
+      ? [opening.x0, (opening.x0 + cx - 1.15) / 2, cx - 1.15, cx + 1.15, (cx + 1.15 + opening.x1) / 2, opening.x1]
+      : Array.from({ length: 17 }, (_, i) => opening.x0 + width * i / 16)
+    for (const x of jambs) {
       parts.push(new BoxGeometry(0.075, height, 0.12).translate(x, opening.y0 + height / 2, z))
     }
-    const doorHead = opening === layout.glass ? 2.65 : 2.4
+    const doorHead = lobby ? 2.65 : height * 0.3
     parts.push(new BoxGeometry(width, 0.09, 0.15).translate(
       opening.x0 + width / 2, opening.y0 + doorHead, z,
     ))
+    if (lobby) {
+      parts.push(new BoxGeometry(0.055, doorHead, 0.1).translate(cx, opening.y0 + doorHead / 2, z))
+      // The paired door sits below a continuous transom between the taller sidelights.
+      for (const dx of [-0.15, 0.15]) {
+        parts.push(new BoxGeometry(0.04, 0.72, 0.08).translate(
+          cx + dx, opening.y0 + 1.12, z + 0.09,
+        ))
+      }
+      for (const part of parts.slice(firstPart)) alignLobbyPane(part, layout)
+    }
   }
   const merged = mergeGeometries(parts)!
   parts.forEach(part => part.dispose())

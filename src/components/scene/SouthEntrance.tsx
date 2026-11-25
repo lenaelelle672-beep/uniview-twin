@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
-import { InstancedMesh } from 'three'
-import { baseMaterial, eastFacadeGlassMaterial, finMaterial, jointMaterial, solidMaterial, stoneMaterial } from '../../scene/materials'
+import { InstancedMesh, MeshStandardMaterial } from 'three'
+import { baseMaterial, finMaterial, revealMaterial, solidMaterial, stoneMaterial } from '../../scene/materials'
 import {
   buildSouthEntranceStoneGeometry,
   southCanopySoffitPanelGeometry,
@@ -12,6 +12,9 @@ import {
   southScreenGeometry,
   southEntranceWindowGeometry,
 } from '../../scene/southEntrance'
+
+const lobbyGlazing = new MeshStandardMaterial({ color: '#b5a697', metalness: 0.28, roughness: 0.33 })
+const upperGlazing = new MeshStandardMaterial({ vertexColors: true, metalness: 0.48, roughness: 0.23 })
 
 /**
  * T139：南入口厚石材雨棚、线脚吊顶与浅台阶。
@@ -39,16 +42,15 @@ export function SouthEntrance({ model = false }: { model?: boolean }) {
   }, [stripMatrices])
 
   const skin = model ? solidMaterial : stoneMaterial
-  const glassMat = model ? solidMaterial : eastFacadeGlassMaterial
 
   return (
     <group name="SouthEntrance">
       <mesh name="SouthEntranceStone" geometry={stone} material={skin} castShadow receiveShadow />
       <mesh name="SouthCanopySoffit" geometry={soffit} material={model ? solidMaterial : baseMaterial} receiveShadow />
-      <mesh name="SouthEntranceGlass" geometry={glass} material={glassMat} receiveShadow />
-      <mesh name="SouthEntranceWindow" geometry={windowPane} material={glassMat} receiveShadow />
-      <mesh name="SouthEntranceLouvres" geometry={screen} material={model ? solidMaterial : jointMaterial} receiveShadow />
-      <mesh name="SouthEntranceMullions" geometry={frames} material={model ? solidMaterial : jointMaterial} receiveShadow />
+      <mesh name="SouthEntranceGlass" geometry={glass} material={model ? solidMaterial : lobbyGlazing} receiveShadow />
+      <mesh name="SouthEntranceWindow" geometry={windowPane} material={model ? solidMaterial : upperGlazing} receiveShadow />
+      <mesh name="SouthEntranceLouvres" geometry={screen} material={model ? solidMaterial : revealMaterial} receiveShadow />
+      <mesh name="SouthEntranceMullions" geometry={frames} material={model ? solidMaterial : revealMaterial} receiveShadow />
       {!model && <mesh name="SouthStoneJoints" geometry={panels} material={baseMaterial} receiveShadow />}
       {stripMatrices.length > 0 ? (
         <instancedMesh
