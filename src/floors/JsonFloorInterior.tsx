@@ -23,7 +23,6 @@ import { glyphTimingProbeEnabled } from '../scene/stage/glyphProbe'
 import { roomLabelCharacters, type RoomLabel } from '../scene/stage/roomLabels'
 import { InstanceMatrixMotion } from '../scene/instanceMatrixMotion'
 import { paintMonitorColors, peekPrebuiltInterior, type PrebuiltInterior } from './floorInteriorMesh'
-import { loadFloorPlan, peekFloorPlan } from './loadFloor'
 import { INTERIOR_WALL_H } from './interiorWall'
 import { roomLabelsFromPlan } from './labels'
 import type { FloorPlan } from './types'
@@ -190,7 +189,7 @@ function JsonFloorReady({
       position={[0, spec.elevation + SLAB_M, 0]}
       onDoubleClick={(event) => event.stopPropagation()}
     >
-      <group name="FloorPlate">
+      <group key={spec.id} name="FloorPlate">
         <mesh ref={setSlabMesh} name="FloorSlab" geometry={slab} material={workspaceFinish(spec.id)?.floor ?? slabMaterial} receiveShadow />
         <MeasureSurface name="PickBvh:measure-slab" target={slabMesh} />
       </group>
@@ -231,41 +230,22 @@ function JsonFloorReady({
 
 export function JsonFloorInterior({
   spec,
+  plan,
+  error,
   colors,
   devices,
   showPeople,
 }: {
   spec: FloorSpec
+  plan?: FloorPlan
+  error?: string
   colors: Color[]
   devices: Device[]
   showPeople: boolean
 }) {
-  const [plan, setPlan] = useState<FloorPlan | null>(() => peekFloorPlan(spec.id) ?? null)
-  const [error, setError] = useState<string | null>(null)
-
   useEffect(() => {
-    let cancelled = false
-    const cached = peekFloorPlan(spec.id)
-    if (cached) {
-      setPlan(cached)
-      warmFloorLabelFont(cached)
-      setError(null)
-      return
-    }
-    setError(null)
-    void loadFloorPlan(spec.id)
-      .then((next) => {
-        if (cancelled) return
-        setPlan(next)
-        warmFloorLabelFont(next)
-      })
-      .catch((reason: unknown) => {
-        if (!cancelled) setError(reason instanceof Error ? reason.message : `无法加载楼层图纸：${spec.id}`)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [spec.id])
+    if (plan) warmFloorLabelFont(plan)
+  }, [plan])
 
   useLayoutEffect(() => {
     if (error) {

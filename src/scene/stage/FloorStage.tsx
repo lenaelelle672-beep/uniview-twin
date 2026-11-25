@@ -1,14 +1,14 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react'
-import { InstancedMesh, Mesh } from 'three'
+import { type Color, InstancedMesh, Mesh } from 'three'
 import { PICK_VOLUME_LAYER } from '../pickLayers'
-import { floorSpec } from '../../data/floors'
-import { isFloorHydrated } from '../../floors/cache'
-import { loadFloorPlan } from '../../floors/loadFloor'
+import { floorSpec, type FloorSpec } from '../../data/floors'
+import type { FloorPlan } from '../../floors/types'
+import { loadFloorPlan, peekFloorPlan } from '../../floors/loadFloor'
 import { extrudeUp } from '../extrude'
 import { basementPickOutline } from './b1Plan'
 import { useTwinStore } from '../../store/store'
-import type { DeviceStatus } from '../../types'
+import type { Desk, Device, DeviceStatus } from '../../types'
 import { showCorridorPeople } from './showCorridorPeople'
 import { BlankSuspenseFallback } from '../assetLoad'
 import { activeFloorId } from './cut'
@@ -59,11 +59,14 @@ function InteriorProbe({ floorId, dataDesks }: { floorId: string | null; dataDes
       return
     }
     const mesh = scene.getObjectByName('WorkstationDesks') as InstancedMesh | undefined
+    const previous = window.__twinInterior
+    const renderedDesks = mesh?.count ?? 0
+    if (previous?.floorId === floorId && previous.dataDesks === dataDesks && previous.renderedDesks === renderedDesks) return
     window.__twinInterior = {
-      ...window.__twinInterior,
+      ...(previous?.floorId === floorId ? previous : undefined),
       floorId,
       dataDesks,
-      renderedDesks: mesh?.count ?? window.__twinInterior?.renderedDesks ?? 0,
+      renderedDesks,
     }
   })
   return null
@@ -107,52 +110,18 @@ export function FloorStage() {
     if (!active) return []
     return desks.filter((desk) => desk.floorId === active).sort((desk, other) => desk.index - other.index)
   }, [active, desks])
-  const colors = useMemo(() => {
-    const byDesk = new Map<string, DeviceStatus>()
-    for (const device of devices) {
-      if (device.type === 'pc' && device.deskId) byDesk.set(device.deskId, device.status)
-    }
-    return floorDesks.map((desk) => MONITOR_DISPLAY_COLOR[byDesk.get(desk.id) ?? 'offline'])
-  }, [devices, floorDesks])
   const floorDevices = useMemo(() => {
     if (!active) return []
     return devices.filter((device) => device.floorId === active)
   }, [active, devices])
+  const colors = useMemo(() => {
+    const byDesk = new Map<string, DeviceStatus>()
+    for (const device of floorDevices) {
+      if (device.type === 'pc' && device.deskId) byDesk.set(device.deskId, device.status)
+    }
+    return floorDesks.map((desk) => MONITOR_DISPLAY_COLOR[byDesk.get(desk.id) ?? 'offline'])
+  }, [floorDevices, floorDesks])
   const spec = active ? floorSpec(active) : null
-  const [hydratedFloor, setHydratedFloor] = useState<string | null>(() =>
-    active && active !== 'B1' && isFloorHydrated(active) ? active : null,
-  )
-  useEffect(() => {
-    if (!active || active === 'B1') {
-      setHydratedFloor(null)
-      return
-    }
-    if (isFloorHydrated(active)) {
-      setHydratedFloor(active)
-      return
-    }
-    let cancelled = false
-    void loadFloorPlan(active).then((plan) => {
-      if (!cancelled) setHydratedFloor(plan.floorId)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [active])
-  const slots = useMemo(() => {
-    if (!active || active === 'B1') return []
-    if (hydratedFloor !== active || !isFloorHydrated(active)) return []
-    const next: { x: number; z: number; rot: number }[] = []
-    for (const desk of floorDesks) {
-      try {
-        const position = workstationPosition(desk.floorId, desk.id)
-        next.push({ x: position.x, z: position.z, rot: 0 })
-      } catch {
-        // 切到尚未缓存完的层时跳过，不把错误抛到控制台。
-      }
-    }
-    return next
-  }, [active, floorDesks, hydratedFloor])
   const basementSlots = useMemo(() => {
     if (active !== 'B1') return []
     return floorDesks.map((desk) => {
@@ -172,25 +141,53 @@ export function FloorStage() {
       <BasementPick />
       <Suspense fallback={<BlankSuspenseFallback />}>
         {spec && spec.level > 0 && (
-          <JsonFloorInterior
+          <AboveGroundFloor
             spec={spec}
+            desks={floorDesks}
             colors={colors}
             devices={floorDevices}
             showPeople={showPeople}
           />
         )}
         {spec && spec.level < 0 && <B1Interior slots={basementSlots} colors={colors} devices={floorDevices} />}
-        {spec && spec.level > 0 && (
-          <MonitorSamples
-            floorId={spec.id}
-            slots={slots}
-            colors={colors}
-            deskIds={floorDesks.map((desk) => desk.id)}
-          />
-        )}
         {/* 总览不挂 MonitorSamples；进单层才加载该 chunk。 */}
       </Suspense>
       <InteriorProbe floorId={active} dataDesks={floorDesks.length} />
     </>
+  )
+}
+
+function AboveGroundFloor({ spec, desks, colors, devices, showPeople }: {
+  spec: FloorSpec
+  desks: Desk[]
+  colors: Color[]
+  devices: Device[]
+  showPeople: boolean
+}) {
+  const [loaded, setLoaded] = useState<FloorPlan>()
+  const [failure, setFailure] = useState<{ floorId: string; message: string }>()
+  const plan = peekFloorPlan(spec.id) ?? (loaded?.floorId === spec.id ? loaded : undefined)
+  const error = !plan && failure?.floorId === spec.id ? failure.message : undefined
+
+  useEffect(() => {
+    if (plan) return
+    let active = true
+    setFailure(undefined)
+    void loadFloorPlan(spec.id).then(
+      (next) => { if (active) setLoaded(next) },
+      (reason: unknown) => {
+        if (!active) return
+        const message = reason instanceof Error ? reason.message : `无法加载楼层图纸：${spec.id}`
+        setFailure({ floorId: spec.id, message })
+      },
+    )
+    return () => { active = false }
+  }, [spec.id, plan])
+
+  return (
+    <Suspense fallback={<BlankSuspenseFallback />}>
+      <JsonFloorInterior spec={spec} plan={plan} error={error} colors={colors} devices={devices} showPeople={showPeople} />
+      <MonitorSamples floorId={spec.id} planReady={Boolean(plan)} desks={desks} colors={colors} />
+    </Suspense>
   )
 }

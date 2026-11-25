@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { Color, Vector3 } from 'three'
 import { floorSpec } from '../../data/floors'
 import { facadeGlassCorners, neighborFloorId, tightenNonOverlapping } from './facadeBoxes'
@@ -9,7 +9,8 @@ import {
   monitorScreenCorners,
   monitorScreenPatchCorners,
 } from './geometry'
-import type { Slot } from './layout'
+import type { Desk } from '../../types'
+import { workstationPosition } from './workstationPosition'
 import { MONITOR_DISPLAY_COLOR } from './materials'
 import { SLAB_M } from './cut'
 
@@ -104,18 +105,29 @@ function pickDesk(
 
 export function MonitorSamples({
   floorId,
-  slots,
+  planReady,
+  desks,
   colors,
-  deskIds,
 }: {
   floorId: string
-  elevation?: number
-  slots: Slot[]
+  planReady: boolean
+  desks: Desk[]
   colors: Color[]
-  deskIds: string[]
 }) {
   const camera = useThree((state) => state.camera)
   const gl = useThree((state) => state.gl)
+  const invalidate = useThree((state) => state.invalidate)
+  const slots = useMemo(() => {
+    if (!planReady) return []
+    return desks.map(desk => {
+      try {
+        return workstationPosition(floorId, desk.id)
+      } catch {
+        // 外部数据里没有落点的工位保留空位，后续工位仍按原序对应设备状态。
+        return null
+      }
+    })
+  }, [desks, floorId, planReady])
   const posed = useRef({
     floorId: '',
     x: Number.NaN,
@@ -128,6 +140,11 @@ export function MonitorSamples({
     h: 0,
     sawFlight: false,
   })
+
+  useLayoutEffect(() => {
+    posed.current.x = Number.NaN
+    invalidate()
+  }, [slots, colors, invalidate])
 
   useFrame(() => {
     const pose = posed.current
@@ -181,9 +198,9 @@ export function MonitorSamples({
       patches: Array<{ name: string; box: { x: number; y: number; w: number; h: number } }>
     }> = []
     slots.forEach((slot, index) => {
-      const deskId = deskIds[index]
+      const deskId = desks[index]?.id
       const color = colors[index]
-      if (!deskId || !color) return
+      if (!slot || !deskId || !color) return
       const screen = boxFromCorners(
         monitorScreenCorners(slot, elevation, SLAB_M).map((point) =>
           projectCanvas(camera, width, height, point.x, point.y, point.z),
