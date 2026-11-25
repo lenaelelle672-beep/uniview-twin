@@ -28,7 +28,8 @@ import {
 import { commitInstanceMatrices, markInstanceMatrixDynamic } from '../scene/instanceMatrix'
 import { ALARM_MARKER_ORDER, MONITOR_LAYER } from '../scene/overlayOrder'
 import { INTERIOR_WALL_H } from './interiorWall'
-import type { FloorPlan, FloorWall } from './types'
+import type { FloorPlan } from './types'
+import { floorWallSlots } from './wallSlots'
 import { workspaceFinish } from './workspaceFinish'
 
 const WALL_H = INTERIOR_WALL_H
@@ -48,25 +49,6 @@ const cache = new Map<string, PrebuiltInterior>()
 
 export function peekPrebuiltInterior(floorId: string): PrebuiltInterior | null {
   return cache.get(floorId) ?? null
-}
-
-function wallSlots(walls: FloorWall[], kinds: Set<string>, thickness: number): Slot[] {
-  const slots: Slot[] = []
-  for (const wall of walls) {
-    if (!kinds.has(wall.kind)) continue
-    const dx = wall.b[0] - wall.a[0]
-    const dz = wall.b[1] - wall.a[1]
-    const length = Math.hypot(dx, dz)
-    if (length < 0.12) continue
-    slots.push({
-      x: (wall.a[0] + wall.b[0]) / 2,
-      z: (wall.a[1] + wall.b[1]) / 2,
-      rot: Math.atan2(-dz, dx),
-      sx: length,
-      sz: thickness,
-    })
-  }
-  return slots
 }
 
 function mergeCores(plan: FloorPlan, height: number): BufferGeometry | null {
@@ -157,8 +139,7 @@ function addStructure(content: Group, plan: FloorPlan): InstancedMesh | null {
     sx: column.w / COLUMN_SIZE_M,
     sz: column.d / COLUMN_SIZE_M,
   }))
-  const opaqueWalls = wallSlots(plan.walls, new Set(['wall', 'core-wall', 'shaft-wall', 'stair-wall', 'toilet-partition']), 0.12)
-  const glassWalls = wallSlots(plan.walls, new Set(['glass']), 0.05)
+  const { opaqueWalls, glassWalls } = floorWallSlots(plan)
   const deskSlots = plan.desks.map((desk) => ({ x: desk.x, z: desk.z, rot: desk.rot }))
   const officeSlots = plan.officeDesks.map((desk) => ({
     x: desk.x,
@@ -262,8 +243,7 @@ export async function buildPrebuiltInteriorSliced(
     sx: column.w / COLUMN_SIZE_M,
     sz: column.d / COLUMN_SIZE_M,
   }))
-  const opaqueWalls = wallSlots(plan.walls, new Set(['wall', 'core-wall', 'shaft-wall', 'stair-wall', 'toilet-partition']), 0.12)
-  const glassWalls = wallSlots(plan.walls, new Set(['glass']), 0.05)
+  const { opaqueWalls, glassWalls } = floorWallSlots(plan)
   const deskSlots = plan.desks.map((desk) => ({ x: desk.x, z: desk.z, rot: desk.rot }))
   const officeSlots = plan.officeDesks.map((desk) => ({
     x: desk.x,

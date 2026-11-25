@@ -10,6 +10,7 @@ import { referenceLayoutFloor } from '../floors/source'
 import { floorPlanGeometry, planDesks, type PlanBounds, type PlanDesk } from './plan'
 import { DeskLocator } from './DeskLocator'
 import { StatusMark } from './StatusMark'
+import './blueprint.css'
 
 const MARK_M = 0.46
 const ZOOM_MIN = 1

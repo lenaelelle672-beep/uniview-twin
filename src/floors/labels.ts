@@ -166,10 +166,14 @@ export const TIER2_REF_COUNTS: Record<string, number> = {
   F8: 4,
 }
 
+const labelsByPlan = new WeakMap<FloorPlan, RoomLabel[]>()
+
 export function roomLabelsFromPlan(plan: FloorPlan): RoomLabel[] {
+  const cached = labelsByPlan.get(plan)
+  if (cached) return cached
   const rooms = roomNamesFromPlan(plan)
   const used = new Set<string>()
-  return rooms.map((room, index) => {
+  const labels = rooms.map((room, index) => {
     const [x, z] = room.label
     let id = `${plan.floorId}:${room.id}`
     if (used.has(id)) id = `${id}:${index}`
@@ -184,4 +188,6 @@ export function roomLabelsFromPlan(plan: FloorPlan): RoomLabel[] {
       polygon: room.polygon,
     }
   })
+  labelsByPlan.set(plan, labels)
+  return labels
 }

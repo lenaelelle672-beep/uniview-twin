@@ -26,7 +26,8 @@ import { paintMonitorColors, peekPrebuiltInterior, type PrebuiltInterior } from 
 import { loadFloorPlan, peekFloorPlan } from './loadFloor'
 import { INTERIOR_WALL_H } from './interiorWall'
 import { roomLabelsFromPlan } from './labels'
-import type { FloorPlan, FloorWall } from './types'
+import type { FloorPlan } from './types'
+import { floorWallSlots } from './wallSlots'
 
 function StagedFloorExtras({
   floorId,
@@ -84,25 +85,6 @@ function ringBounds(ring: Array<[number, number]>) {
   return { minX, maxX, minZ, maxZ, cx: (minX + maxX) / 2, cz: (minZ + maxZ) / 2, w: maxX - minX, d: maxZ - minZ }
 }
 
-function wallSlots(walls: FloorWall[], kinds: Set<string>, thickness: number): Slot[] {
-  const slots: Slot[] = []
-  for (const wall of walls) {
-    if (!kinds.has(wall.kind)) continue
-    const dx = wall.b[0] - wall.a[0]
-    const dz = wall.b[1] - wall.a[1]
-    const length = Math.hypot(dx, dz)
-    if (length < 0.12) continue
-    slots.push({
-      x: (wall.a[0] + wall.b[0]) / 2,
-      z: (wall.a[1] + wall.b[1]) / 2,
-      rot: Math.atan2(-dz, dx),
-      sx: length,
-      sz: thickness,
-    })
-  }
-  return slots
-}
-
 function mergeCores(plan: FloorPlan, height: number): BufferGeometry | null {
   if (plan.cores.length === 0) return null
   const parts = plan.cores.map((core) => extrudeUp(core.polygon, height))
@@ -136,11 +118,7 @@ function JsonFloorReady({
       })),
     [plan],
   )
-  const opaqueWalls = useMemo(
-    () => wallSlots(plan.walls, new Set(['wall', 'core-wall', 'shaft-wall', 'stair-wall', 'toilet-partition']), 0.12),
-    [plan],
-  )
-  const glassWalls = useMemo(() => wallSlots(plan.walls, new Set(['glass']), 0.05), [plan])
+  const { opaqueWalls, glassWalls } = floorWallSlots(plan)
   const officeSlots = useMemo<Slot[]>(
     () =>
       plan.officeDesks.map((desk) => ({
@@ -271,6 +249,8 @@ export function JsonFloorInterior({
     if (cached) {
       setPlan(cached)
       warmFloorLabelFont(cached)
+      setError(null)
+      return
     }
     setError(null)
     void loadFloorPlan(spec.id)

@@ -7,6 +7,7 @@ import { hydrateFloorFromDisk } from './hydrateForTests'
 import { monitorGeometry } from '../scene/stage/geometry'
 import { monitorMaterial } from '../scene/stage/materials'
 import { workspaceFinish } from './workspaceFinish'
+import { floorWallSlots } from './wallSlots'
 
 describe('D283 各层室内几何', () => {
   it('同一层只建一次，墙和楼板留在缓存里', () => {
@@ -22,6 +23,21 @@ describe('D283 各层室内几何', () => {
     const walls = first.content.getObjectByName('FloorWalls') as { count?: number } | undefined
     expect(walls?.count).toBeGreaterThan(1000)
     expect(first.uploaded).toBe(false)
+  })
+
+  it('同一图纸复用墙段，新图纸独立计算玻璃和实体墙', () => {
+    hydrateFloorFromDisk('F12')
+    const plan = getFloorPlan('F12')!
+    const slots = floorWallSlots(plan)
+    expect(floorWallSlots(plan)).toBe(slots)
+    const updated: typeof plan = { ...plan, walls: [
+      { kind: 'glass', a: [0, 0], b: [3, 4] },
+      { kind: 'core-wall', a: [0, 0], b: [0, 2] },
+    ] }
+    const next = floorWallSlots(updated)
+    expect(next.glassWalls).toEqual([{ x: 1.5, z: 2, rot: Math.atan2(-4, 3), sx: 5, sz: 0.05 }])
+    expect(next.opaqueWalls).toEqual([{ x: 0, z: 1, rot: -Math.PI / 2, sx: 2, sz: 0.12 }])
+    expect(floorWallSlots(plan)).toBe(slots)
   })
 
   it('F12 预建复用同一套家具，状态着色只画在屏幕上', async () => {
