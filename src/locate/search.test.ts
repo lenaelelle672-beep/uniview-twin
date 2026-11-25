@@ -30,6 +30,18 @@ describe('工位搜索', () => {
     expect(searchWorkstations(data, '   ')).toEqual([])
   })
 
+  it('候选项已满时仍保留后面的精确命中，同档按工位编号排序', () => {
+    const desks = ['F12-3', 'F12-2', 'F12-1'].map(id => data.desks.find(desk => desk.id === id)!)
+    const people = ['abc', 'abcd', 'xabc'].map((name, i) => ({
+      ...data.people[0], name, deskId: desks[i].id,
+    }))
+    expect(searchWorkstations({ desks, people }, 'ABC', 2).map(hit => hit.deskId)).toEqual(['F12-3', 'F12-2'])
+    expect(searchWorkstations({ desks, people }, 'F12', 2).map(hit => hit.deskId)).toEqual(['F12-1', 'F12-2'])
+    const renamed = [{ ...people[2], name: 'abc' }]
+    expect(searchWorkstations({ desks, people: renamed }, 'abc', 1)[0]?.deskId).toBe('F12-1')
+    expect(searchWorkstations({ desks: desks.slice(0, 2), people: renamed }, 'abc')).toEqual([])
+  })
+
   it('非法工位号不能解析，合法编号能落到本层工位数', () => {
     expect(resolveWorkstationRef('F99-1')).toBeNull()
     expect(resolveWorkstationRef('F12-0')).toBeNull()

@@ -11,64 +11,59 @@ export interface WorkstationHit {
   subtitle: string
 }
 
-export function searchWorkstations(
-  data: Pick<TwinData, 'desks' | 'people'>,
-  query: string,
-  limit = 10,
-): WorkstationHit[] {
-  const needle = query.trim().toLowerCase()
-  if (!needle || limit <= 0) return []
+type SearchData = Pick<TwinData, 'desks' | 'people'>
 
+function indexWorkstations({ desks, people }: SearchData) {
   const namesByDesk = new Map<string, string[]>()
-  for (const person of data.people) {
+  for (const person of people) {
     const names = namesByDesk.get(person.deskId)
     if (names) names.push(person.name)
     else namesByDesk.set(person.deskId, [person.name])
   }
 
-  const hits: Array<WorkstationHit & { rank: number }> = []
-  for (const desk of data.desks) {
-    const names = namesByDesk.get(desk.id) ?? []
-    const personName = names.length > 0 ? names.join('、') : '—'
-    let ips: { pc: string; phone: string }
+  const rows = []
+  for (const { id: deskId, floorId } of desks) {
+    let ips: ReturnType<typeof workstationIps>
     try {
-      ips = workstationIps(desk.floorId, desk.id)
+      ips = workstationIps(floorId, deskId)
     } catch {
       continue
     }
-    const ranked = bestRank([desk.id, personName, ips.pc, ips.phone], needle)
-    if (!ranked) continue
-    hits.push({
-      deskId: desk.id,
-      floorId: desk.floorId,
-      personName,
-      pcIp: ips.pc,
-      phoneIp: ips.phone,
-      title: ranked.title,
-      subtitle: `${desk.id} · ${personName} · ${ips.pc}`,
-      rank: ranked.rank,
-    })
+    const personName = namesByDesk.get(deskId)?.join('、') ?? '—'
+    const fields = [deskId, personName, ips.pc, ips.phone]
+    rows.push({ fields, lower: fields.map(field => field.toLowerCase()), floorId })
   }
-
-  hits.sort((left, right) => left.rank - right.rank || left.deskId.localeCompare(right.deskId, 'en'))
-  return hits.slice(0, limit).map(({ rank: _rank, ...hit }) => hit)
+  return rows.sort((a, b) => a.fields[0].localeCompare(b.fields[0], 'en'))
 }
 
-function bestRank(fields: string[], needle: string): { rank: number; title: string } | null {
-  let best: { rank: number; title: string } | null = null
-  for (const title of fields) {
-    const rank = rankOf(title, needle)
-    if (rank === null) continue
-    if (!best || rank < best.rank) best = { rank, title }
-  }
-  return best
-}
+// 搜索框、工位描边和房间标签共用当前数据的索引。更换工位或人员列表后按需重建。
+let index: (SearchData & { rows: ReturnType<typeof indexWorkstations> }) | undefined
 
-function rankOf(field: string, needle: string): number | null {
-  const haystack = field.toLowerCase()
-  if (!haystack) return null
-  if (haystack === needle) return 0
-  if (haystack.startsWith(needle)) return 1
-  if (haystack.includes(needle)) return 2
-  return null
+export function searchWorkstations(data: SearchData, query: string, limit = 10): WorkstationHit[] {
+  const needle = query.trim().toLowerCase()
+  if (!needle || limit <= 0) return []
+  if (index?.desks !== data.desks || index.people !== data.people) {
+    index = { desks: data.desks, people: data.people, rows: indexWorkstations(data) }
+  }
+
+  // 每档按工位号有序，只保留调用方能显示的前 limit 项。
+  const buckets: WorkstationHit[][] = [[], [], []]
+  for (const { fields, lower, floorId } of index.rows) {
+    let rank = 3
+    let title = ''
+    for (let i = 0; i < lower.length; i++) {
+      const offset = lower[i].indexOf(needle)
+      if (offset < 0) continue
+      const score = lower[i] === needle ? 0 : offset === 0 ? 1 : 2
+      if (score < rank) {
+        rank = score
+        title = fields[i]
+        if (rank === 0) break
+      }
+    }
+    if (rank === 3 || buckets[rank].length >= limit) continue
+    const [deskId, personName, pcIp, phoneIp] = fields
+    buckets[rank].push({ deskId, floorId, personName, pcIp, phoneIp, title, subtitle: `${deskId} · ${personName} · ${pcIp}` })
+  }
+  return buckets.flat().slice(0, limit)
 }
