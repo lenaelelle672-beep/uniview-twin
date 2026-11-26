@@ -135,16 +135,16 @@ function GrilleModel({ url }: { url: string }) {
 
 const mountWorld = new Vector3()
 
-function BalancedGrille() {
+export function EastGrille({ quality }: { quality: QualityTier }) {
   const [near, setNear] = useState(false)
   const [hiReady, setHiReady] = useState(false)
   const mount = eastGrilleMount()
   useFrame(({ camera }) => {
     mountWorld.set(...mount.position)
-    if (camera.position.distanceTo(mountWorld) < 90) setNear(true)
+    if (quality !== 'perf' && camera.position.distanceTo(mountWorld) < 90) setNear(true)
   })
   useEffect(() => {
-    if (!near || hiReady) return
+    if (quality === 'perf' || !near || hiReady) return
     preloadEastGrilleHi()
     const loader = new GLTFLoader()
     installMeshopt(loader)
@@ -155,9 +155,17 @@ function BalancedGrille() {
     return () => {
       cancelled = true
     }
-  }, [hiReady, near])
-  // 不静态导入 drei Detailed，避免首屏多一个 327 B chunk。靠近后再只挂 hi。
-  return <GrilleModel url={!near || !hiReady ? EAST_GRILLE_LO : EAST_GRILLE_HI} />
+  }, [hiReady, near, quality])
+  // 不静态导入 drei Detailed。补肋和 GLB 共用档位，在同一帧切换。
+  const coarse = quality === 'perf' || !hiReady
+  return (
+    <group name="EastGrilleRoot">
+      <group name="EastGrille" position={mount.position} rotation={mount.rotation}>
+        <GrilleModel url={coarse ? EAST_GRILLE_LO : EAST_GRILLE_HI} />
+      </group>
+      <LateEastUpperGrilleFins coarse={coarse} />
+    </group>
+  )
 }
 
 /**
@@ -166,8 +174,8 @@ function BalancedGrille() {
  * 否则会跟 EastGrille 首屏 chunk 一起进 hardGate（D1461），
  * 或在 firstPrefetch 前 1ms 起请求而被 D126 算进 cutoff（D1489）。
  */
-function LateEastUpperGrilleFins() {
-  const [Fins, setFins] = useState<ComponentType | null>(null)
+function LateEastUpperGrilleFins({ coarse }: { coarse: boolean }) {
+  const [Fins, setFins] = useState<ComponentType<{ coarse: boolean }> | null>(null)
   useEffect(() => {
     let cancelled = false
     let timer = 0
@@ -194,19 +202,7 @@ function LateEastUpperGrilleFins() {
     }
   }, [])
   if (!Fins) return null
-  return <Fins />
-}
-
-export function EastGrille({ quality }: { quality: QualityTier }) {
-  const mount = eastGrilleMount()
-  return (
-    <group name="EastGrilleRoot">
-      <group name="EastGrille" position={mount.position} rotation={mount.rotation}>
-        {quality === 'perf' ? <GrilleModel url={EAST_GRILLE_LO} /> : <BalancedGrille />}
-      </group>
-      <LateEastUpperGrilleFins />
-    </group>
-  )
+  return <Fins coarse={coarse} />
 }
 
 export default EastGrille

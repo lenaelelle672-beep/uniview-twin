@@ -22,9 +22,9 @@ export const EAST_FACADE_FIN_BOTTOM_M = 29.1
 /** 上段竖肋上沿（D076 CAP_BOTTOM）。 */
 export const EAST_FACADE_CAP_BOTTOM_M = 45.2
 
-/** 上段竖肋间距。严于 lo 格栅约 2.69 m 开间，让东向能读出密肋。 */
-export const EAST_FACADE_FIN_SPACING_M = 1
-export const EAST_FACADE_FIN_DEPTH_M = 0.42
+/** 图 06 和实拍 16 均约 76 个上段开间。lo 自带 38 跨，缺少每跨中线的肋。 */
+export const EAST_COARSE_BAY_M = EAST_WALL_LENGTH_M / 38
+export const EAST_FACADE_FIN_DEPTH_M = 0.4
 
 /** 丢掉格栅 GLB 贴墙薄片（玻璃和上段背板）的世界 X 阈值。 */
 export const EAST_GRILLE_SHEET_MAX_X = EAST_FACE_X + 0.08

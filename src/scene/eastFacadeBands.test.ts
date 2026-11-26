@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { EAST_CANTILEVER_M } from './massing'
 import { finsAlong } from './massing'
-import { EAST_FACE_X } from './shell/rings'
+import { EAST_FACE_X, EAST_SOUTH_WALL_Z } from './shell/rings'
+import { makeEastWindowHeads } from './eastWindowHeads'
 import { preloadEastGrilleForQuality } from './eastGrilleAssets'
 import {
   EAST_BASE_JOINT_W_M,
@@ -18,7 +19,7 @@ import {
   EAST_FACADE_CAP_BOTTOM_M,
   EAST_FACADE_FIN_BOTTOM_M,
   EAST_FACADE_FIN_DEPTH_M,
-  EAST_FACADE_FIN_SPACING_M,
+  EAST_COARSE_BAY_M,
   EAST_FACADE_MID_BOTTOM_M,
   EAST_FACADE_MID_TOP_M,
   EAST_GRILLE_SHEET_MAX_X,
@@ -44,16 +45,14 @@ describe('T140 东立面格栅分层', () => {
     expect(EAST_FACADE_MID_TOP_M).toBeLessThan(EAST_FACADE_FIN_BOTTOM_M)
   })
 
-  it('上段 FinRow 间距严于 lo 格栅开间，且只铺在 FIN_BOTTOM 以上', () => {
-    expect(EAST_FACADE_FIN_SPACING_M).toBe(1)
-    expect(EAST_FACADE_FIN_SPACING_M).toBeLessThan(102.26 / 38)
-    const fins = finsAlong(eastFacadeLine(), EAST_FACADE_FIN_SPACING_M, eastFacadeInward(), EAST_FACADE_FIN_DEPTH_M * 0.45)
-    expect(fins.length).toBeGreaterThan(80)
-    expect(fins.length).toBeLessThan(120)
+  it('低模只补 38 个半跨中心，高模直接使用原生 76 跨格栅', () => {
+    const fins = finsAlong(eastFacadeLine(), EAST_COARSE_BAY_M, eastFacadeInward(), EAST_FACADE_FIN_DEPTH_M * 0.45)
+    expect(fins).toHaveLength(38)
+    fins.forEach((fin, i) => expect(fin.z).toBeCloseTo(EAST_SOUTH_WALL_Z - (i + 0.5) * EAST_COARSE_BAY_M, 5))
     expect(fins.every((fin) => fin.x > EAST_FACE_X)).toBe(true)
     const finsSrc = read('../components/scene/EastUpperGrilleFins.tsx')
     expect(finsSrc).toMatch(/import \{ FinRow \} from '\.\/Fins'/)
-    expect(finsSrc).toMatch(/spacing=\{EAST_FACADE_FIN_SPACING_M\}/)
+    expect(finsSrc).toMatch(/spacing=\{EAST_COARSE_BAY_M\}/)
     expect(finsSrc).toMatch(/EAST_FACADE_FIN_BOTTOM_M/)
     expect(finsSrc).not.toMatch(/three-fenestra/)
     const mount = read('../components/scene/EastGrille.tsx')
@@ -61,6 +60,37 @@ describe('T140 东立面格栅分层', () => {
     expect(mount).not.toMatch(/function EastUpperGrilleFins/)
     expect(mount).not.toMatch(/from '\.\/EastUpperGrilleFins'/)
     expect(mount).not.toMatch(/three-fenestra/)
+  })
+
+  it('三排窗横档朝向街道，按三跨重复并处在相应玻璃面与格栅之间', () => {
+    const geometry = makeEastWindowHeads()
+    const positions = geometry.getAttribute('position')
+    const poses = eastFacadeBandPoses()
+    const middleY = poses.mid.position[1]
+    const upperYs = [0.32, 0.62].map(fraction => EAST_FACADE_FIN_BOTTOM_M + poses.upper.size[1] * fraction)
+    // 第三跨起，每三跨一组；中段占整跨，两排上窗各占半跨。
+    const centers = []
+    for (let i = 24; i < positions.count; i += 24) {
+      const xs = [], ys = [], zs = []
+      for (let j = i; j < i + 24; j++) {
+        xs.push(positions.getX(j))
+        ys.push(positions.getY(j))
+        zs.push(positions.getZ(j))
+      }
+      const y = (Math.min(...ys) + Math.max(...ys)) / 2
+      const pose = y < EAST_FACADE_FIN_BOTTOM_M ? poses.mid : poses.upper
+      expect(Math.min(...xs)).toBeGreaterThan(pose.position[0] + pose.size[0] / 2)
+      expect(Math.max(...xs)).toBeLessThan(EAST_FACE_X)
+      centers.push([y, (Math.min(...zs) + Math.max(...zs)) / 2])
+    }
+    expect(centers).toHaveLength(36)
+    centers.forEach(([y, z], i) => {
+      const row = i % 3
+      expect(y).toBeCloseTo([middleY, ...upperYs][row], 4)
+      const bay = 2 + 3 * Math.floor(i / 3)
+      expect(z).toBeCloseTo(EAST_SOUTH_WALL_Z - (bay + (row ? 0.25 : 0.5)) * EAST_COARSE_BAY_M, 4)
+    })
+    geometry.dispose()
   })
 
   it('密肋在 __twinReady + 首帧 + 2600ms 之后才挂，不进 hardGate', () => {
@@ -94,7 +124,9 @@ describe('T140 东立面格栅分层', () => {
     expect(preload).not.toMatch(/EAST_GRILLE_HI/)
     const grille = read('../components/scene/EastGrille.tsx')
     expect(grille).toMatch(/preloadEastGrilleHi\(\)/)
-    expect(grille).toMatch(/quality === 'perf' \? <GrilleModel url=\{EAST_GRILLE_LO\}/)
+    expect(grille).toMatch(/coarse = quality === 'perf' \|\| !hiReady/)
+    expect(grille).toMatch(/url=\{coarse \? EAST_GRILLE_LO : EAST_GRILLE_HI\}/)
+    expect(grille).toMatch(/<LateEastUpperGrilleFins coarse=\{coarse\}/)
   })
 
   it('后衬玻璃分层：中段更退、上段贴皮，石材基座与悬挑常数保持不变', () => {
