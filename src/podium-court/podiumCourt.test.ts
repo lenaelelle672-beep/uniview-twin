@@ -5,7 +5,7 @@ import { ARC_CENTER_PAGE, PLAZA_INNER_M, PLAZA_OUTER_M } from '../scene/plan'
 import { pageToWorld } from '../scene/scale'
 import { composeOverlay } from '../grid/mount'
 import { EAST_ROOF_SLAB_M } from '../data/levels'
-import { courtyardHole, EAST_ROOF_M, PODIUM_HEIGHT_M } from '../scene/massing'
+import { courtyardHole, EAST_ROOF_M, outset, podiumFocus, podiumFrontArc, PODIUM_HEIGHT_M } from '../scene/massing'
 import { COURT_DEPTH_M } from '../scene/siteGeometry'
 import { PODIUM_COURT_SOURCE_BLOCK, stripPodiumCourtSource } from '../../scripts/podiumCourtPlugin'
 import { treeKindFromVertexCount } from './PodiumCourtDetail'
@@ -14,8 +14,7 @@ import {
   makeCourtLandscape,
   type MeshArrays,
   makeEastRoofGrassMesh,
-  makePodiumRoofGrassMesh,
-  makeRoofGrassMesh,
+  makePodiumRoof,
   meshBounds,
   meshVertexCount,
 } from './geometry'
@@ -77,19 +76,21 @@ describe('T134 裙房檐口、屋顶绿化和下沉庭院', () => {
     expect(eaveTopY(PODIUM_HEIGHT_M) - PODIUM_HEIGHT_M).toBeCloseTo(0.5, 5)
   })
 
-  it('屋顶草复用 T100 草地材质尺寸，铺在裙房屋面内收一圈', () => {
-    const roof = makePodiumRoofGrassMesh()
-    const box = meshBounds(roof)
-    expect(meshVertexCount(roof)).toBeGreaterThan(20)
-    expect(box.minY).toBeCloseTo(eaveTopY(PODIUM_HEIGHT_M), 4)
-    expect(box.maxY).toBeCloseTo(eaveTopY(PODIUM_HEIGHT_M) + ROOF_GRASS_THICKNESS_M, 4)
-    expect(ROOF_GRASS_THICKNESS_M).toBeGreaterThan(0.1)
-    expect(ROOF_GRASS_THICKNESS_M).toBeLessThanOrEqual(0.18)
-    const outline = read('../components/scene/Podium.tsx')
-    expect(outline).not.toMatch(/grassMaterial/)
+  it('白色压顶沿庭院弧线连接两端直段，内侧与浅灰屋面接合', () => {
+    const { deck, coping } = makePodiumRoof()
+    const outer = outset(podiumFrontArc(), EAVE_OUTSET_M, podiumFocus())
+    const roofY = eaveTopY(PODIUM_HEIGHT_M)
+    expect(meshBounds(deck).minY).toBeCloseTo(roofY)
+    expect(meshBounds(deck).maxY).toBeLessThan(meshBounds(coping).maxY)
+    for (let i = 0; i < outer.length; i++) {
+      const j = (outer.length * 2 - 1 - i) * 3
+      expect(coping.positions[i * 3]).toBeCloseTo(outer[i][0])
+      expect(coping.positions[i * 3 + 2]).toBeCloseTo(outer[i][1])
+      expect(deck.positions[i * 3]).toBeCloseTo(coping.positions[j])
+      expect(deck.positions[i * 3 + 2]).toBeCloseTo(coping.positions[j + 2])
+      expect(Math.hypot(outer[i][0] - deck.positions[i * 3], outer[i][1] - deck.positions[i * 3 + 2])).toBeCloseTo(0.95)
+    }
     const detail = read('./PodiumCourtDetail.tsx')
-    expect(detail).toMatch(/getObjectByName\('Park'\)/)
-    expect(detail).toMatch(/name="PodiumRoofGrass"/)
     expect(detail).not.toMatch(/useLoader\.preload/)
     expect(detail).not.toMatch(/from ['"]\.\.\/scene\/materials['"]/)
   })
@@ -148,7 +149,7 @@ describe('T134 裙房檐口、屋顶绿化和下沉庭院', () => {
     expect(meshBounds(parapet).maxY).toBe(EAST_ROOF_M)
     expect(meshBounds(vents).minY).toBeGreaterThan(meshBounds(housings).minY)
     expect(meshBounds(vents).maxY - meshBounds(housings).maxY).toBeCloseTo(0.12, 5)
-    for (const mesh of [makePodiumRoofGrassMesh(), makeEastRoofGrassMesh(), pads, housings, vents]) {
+    for (const mesh of [...Object.values(makePodiumRoof()), makeEastRoofGrassMesh(), pads, housings, vents]) {
       const top = meshBounds(mesh).maxY
       const topNormals = mesh.indices.filter(i => mesh.positions[i * 3 + 1] === top && mesh.normals[i * 3 + 1] !== 0)
       expect(topNormals.length).toBeGreaterThan(0)
@@ -251,31 +252,13 @@ describe('T134 裙房檐口、屋顶绿化和下沉庭院', () => {
 })
 
 describe('T142 扩大屋顶绿化与庭院种植层次', () => {
-  it('东楼屋顶草在屋面板标高，覆盖明显大于只铺裙房的旧网格', () => {
-    const podium = makePodiumRoofGrassMesh()
-    const east = makeEastRoofGrassMesh()
-    const roof = makeRoofGrassMesh()
-    const podiumBox = meshBounds(podium)
-    const eastBox = meshBounds(east)
-    const roofBox = meshBounds(roof)
-    expect(podiumBox.minY).toBeCloseTo(eaveTopY(PODIUM_HEIGHT_M), 4)
-    expect(podiumBox.maxY).toBeCloseTo(eaveTopY(PODIUM_HEIGHT_M) + ROOF_GRASS_THICKNESS_M, 4)
-    expect(eastBox.minY).toBeCloseTo(EAST_ROOF_SLAB_M, 4)
-    expect(eastBox.maxY).toBeCloseTo(EAST_ROOF_SLAB_M + ROOF_GRASS_THICKNESS_M, 4)
+  it('种植带沿东楼屋面板铺设，高于裙房屋顶', () => {
+    const east = meshBounds(makeEastRoofGrassMesh())
+    expect(east.minY).toBeCloseTo(EAST_ROOF_SLAB_M, 4)
+    expect(east.maxY).toBeCloseTo(EAST_ROOF_SLAB_M + ROOF_GRASS_THICKNESS_M, 4)
+    expect(east.minY).toBeGreaterThan(meshBounds(makePodiumRoof().coping).maxY)
+    expect(east.maxX).toBeGreaterThan(80)
     expect(EAST_ROOF_M).toBeCloseTo(45.3, 5)
-    expect(roofBox.minY).toBeCloseTo(eaveTopY(PODIUM_HEIGHT_M), 4)
-    expect(roofBox.maxY).toBeCloseTo(EAST_ROOF_SLAB_M + ROOF_GRASS_THICKNESS_M, 4)
-    expect(meshVertexCount(roof)).toBeGreaterThan(meshVertexCount(podium))
-    expect(meshVertexCount(roof)).toBe(meshVertexCount(podium) + meshVertexCount(east))
-    expect(roofBox.maxX).toBeGreaterThan(podiumBox.maxX + 10)
-    expect(roofBox.maxX).toBeGreaterThan(80)
-    const geometry = read('./geometry.ts')
-    expect(geometry).toMatch(/eastUpperOutline/)
-    expect(geometry).toMatch(/EAST_ROOF_M/)
-    expect(geometry).toMatch(/from ['"]\.\.\/scene\/massing['"]/)
-    const detail = read('./PodiumCourtDetail.tsx')
-    expect(detail).toMatch(/name="EastRoofGrass"/)
-    expect(detail).toMatch(/name="PodiumRoofGrass"/)
   })
 
   it('五级花池留出两条通行带，矮灌木和小乔木扎在对应的花池土面上', () => {

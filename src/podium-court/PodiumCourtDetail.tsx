@@ -13,7 +13,7 @@ import {
   makeCourtLandscape,
   type CourtShrubPlacement,
   makeEastRoofGrassMesh,
-  makePodiumRoofGrassMesh,
+  makePodiumRoof,
   type MeshArrays,
 } from './geometry'
 
@@ -177,12 +177,12 @@ function CourtyardShrubs({ placements }: { placements: CourtShrubPlacement[] }) 
 }
 
 /**
- * T134 / T142 晚到几何：屋顶草（裙房 + 东楼顶）、南侧加建檐口、下沉台阶/圈沿/盆底圈状绿化。
+ * T134 / T142 晚到几何：弧形裙房屋面、东楼屋顶草、南侧加建檐口、下沉台阶/圈沿/盆底圈状绿化。
  * 材质从已有网格上借，不新开材质栈，也不重开 T100。矮树复用已有 street-tree-lo / street-tree-hi，晚载模块内原生 InstancedMesh，不重开行道树 LOD 组件。
  */
 export function PodiumCourtDetail() {
   const scene = useThree((state) => state.scene)
-  const roof = useMemo(() => makePodiumRoofGrassMesh(), [])
+  const roof = useMemo(makePodiumRoof, [])
   const eastRoof = useMemo(() => makeEastRoofGrassMesh(), [])
   const services = useMemo(makeRoofServices, [])
   const arcadeFinish = useMemo(makeArcadeFinish, [])
@@ -243,10 +243,11 @@ export function PodiumCourtDetail() {
       {eave && <mesh name="PodiumArcadeFinish" material={eave} receiveShadow><ArraysGeometry mesh={arcadeFinish} /></mesh>}
       {eave && <mesh name="PodiumArcadeWindows" material={grass && frame ? frame : eave} receiveShadow><ArraysGeometry mesh={arcadeWindows} /></mesh>}
       {grass && <mesh name="CourtGardenBeds" material={grass} receiveShadow><ArraysGeometry mesh={beds} /></mesh>}
-      {grass && roofVisible ? (
-        <mesh name="PodiumRoofGrass" material={grass} receiveShadow={true} castShadow={true}>
-          <ArraysGeometry mesh={roof} />
-        </mesh>
+      {paving && eave && roofVisible ? (
+        <group name="PodiumRoof">
+          <mesh name="PodiumRoofDeck" material={paving} receiveShadow><ArraysGeometry mesh={roof.deck} /></mesh>
+          <mesh name="PodiumRoofCoping" material={eave} receiveShadow castShadow><ArraysGeometry mesh={roof.coping} /></mesh>
+        </group>
       ) : null}
       {grass && eastRoofVisible ? (
         <mesh name="EastRoofGrass" material={grass} receiveShadow={true} castShadow={true}>

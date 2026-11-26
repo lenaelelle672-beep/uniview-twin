@@ -1,6 +1,6 @@
 import { EAST_ROOF_SLAB_M } from '../data/levels'
 import { Earcut } from 'three/src/extras/Earcut.js'
-import { eastUpperOutline, EAST_ROOF_M, finsAlong, podiumFocus, podiumFrontArc, PODIUM_HEIGHT_M } from '../scene/massing'
+import { eastUpperOutline, EAST_ROOF_M, finsAlong, outset, podiumFocus, podiumFrontArc, podiumOutline, PODIUM_HEIGHT_M } from '../scene/massing'
 import { ARC_CENTER_PAGE, PLAZA_INNER_M, PLAZA_OUTER_M, PLAZA_START_DEG } from '../scene/plan'
 import { pageToWorld } from '../scene/scale'
 import { COURT_DEPTH_M } from '../scene/siteGeometry'
@@ -12,7 +12,7 @@ import {
 import {
   COURT_CURB_HEIGHT_M, COURT_CURB_WIDTH_M, COURT_CURB_Y_M, COURT_STAIR_SECTORS,
   COURT_STEP_TOP_Y_M, COURT_TERRACE_COUNT, COURT_TREAD_DEPTH_M, RISERS_PER_FLIGHT,
-  EAST_ROOF_GRASS_INSET_M, EAVE_HEIGHT_M, EAVE_BELOW_ROOF_M, ROOF_GRASS_THICKNESS_M,
+  EAST_ROOF_GRASS_INSET_M, EAVE_OUTSET_M, eaveTopY, ROOF_GRASS_THICKNESS_M,
 } from './plan'
 
 export interface MeshArrays {
@@ -159,11 +159,19 @@ export function makeArcadeWindowFrames(): MeshArrays {
   return finish(mesh)
 }
 
-function addPodiumRoofGrass(mesh: MeshArrays) {
-  // The arcade has a pale metal roof. Planting is set back on its broad inner terrace.
-  const top = PODIUM_HEIGHT_M + EAVE_HEIGHT_M - EAVE_BELOW_ROOF_M
-  addSlab(mesh, [[5, 19], [22, 20.8], [35, 28], [46, 40], [49, 52],
-    [45, 42], [34, 31], [21, 24], [5, 21]], top, top + ROOF_GRASS_THICKNESS_M)
+/** 图 09、13：浅灰屋面沿庭院侧收在白色压顶内。压顶宽、高按照片估算。 */
+export function makePodiumRoof() {
+  const deck = emptyMesh()
+  const coping = emptyMesh()
+  const top = eaveTopY(PODIUM_HEIGHT_M)
+  const outline = outset(podiumOutline(), EAVE_OUTSET_M, podiumFocus())
+  const front = outline.slice(0, podiumFrontArc().length)
+  const rim = arcadeStrip(front, 0, 0.95)
+  // Both meshes use the same inner edge, including the straight end bays.
+  const inner = rim.slice(front.length).reverse()
+  addSlab(deck, [...inner, ...outline.slice(front.length)], top, top + 0.06)
+  addSlab(coping, rim, top, top + 0.48)
+  return { deck: finish(deck), coping: finish(coping) }
 }
 
 function addEastRoofGrass(mesh: MeshArrays) {
@@ -264,22 +272,8 @@ export function makeRoofServices() {
   return { pads: finish(pads), housings: finish(housings), vents: finish(vents), parapet: finish(parapet) }
 }
 
-export function makePodiumRoofGrassMesh(): MeshArrays {
-  const mesh = emptyMesh()
-  addPodiumRoofGrass(mesh)
-  return finish(mesh)
-}
-
 export function makeEastRoofGrassMesh(): MeshArrays {
   const mesh = emptyMesh()
-  addEastRoofGrass(mesh)
-  return finish(mesh)
-}
-
-/** 裙房屋面草板 + 东楼顶草板。T142 把东楼顶也铺上。 */
-export function makeRoofGrassMesh(): MeshArrays {
-  const mesh = emptyMesh()
-  addPodiumRoofGrass(mesh)
   addEastRoofGrass(mesh)
   return finish(mesh)
 }
