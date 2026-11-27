@@ -34,8 +34,10 @@ function sceneFixture({ model = false } = {}) {
     park.name = 'Park'
     site.add(park)
   }
-  root.add(site)
-  return { root, buildings, context, podium, eave, site }
+  const siteContext = new Group()
+  siteContext.add(site)
+  root.add(siteContext)
+  return { root, buildings, context, podium, eave, site, siteContext }
 }
 
 describe('PodiumCourtNodeIndex', () => {
@@ -47,6 +49,7 @@ describe('PodiumCourtNodeIndex', () => {
     const index = new PodiumCourtNodeIndex()
 
     index.sync(fixture.root)
+    getObjectByName.mockClear()
     for (let frame = 0; frame < 120; frame++) {
       index.sync(fixture.root)
       expect(index.get('Podium')).toBe(fixture.podium)
@@ -83,12 +86,12 @@ describe('PodiumCourtNodeIndex', () => {
     const parcel = new Mesh()
     parcel.name = 'Parcel'
     fixture.context.add(parcel)
-    fixture.root.remove(fixture.site)
+    fixture.siteContext.remove(fixture.site)
     const site = new Group()
     const park = new Mesh()
     park.name = 'Park'
     site.add(park)
-    fixture.root.add(site)
+    fixture.siteContext.add(site)
     expect(index.get('Park')).toBe(park)
     expect(index.get('Parcel')).toBe(parcel)
 
