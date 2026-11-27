@@ -20,6 +20,7 @@ import { ZoneHeat } from '../scene/stage/lazyZoneHeat'
 import { MonitorDepthProxies } from '../scene/stage/MonitorDepthProxies'
 import { InstancedSlots, Workstations } from '../scene/stage/Workstations'
 import { WorkstationExplodeStems } from '../scene/stage/WorkstationExplodeStems'
+import { takeWorkstationClick } from '../scene/stage/workstationPick'
 import { glyphTimingProbeEnabled } from '../scene/stage/glyphProbe'
 import { roomLabelCharacters, type RoomLabel } from '../scene/stage/roomLabels'
 import { InstanceMatrixMotion } from '../scene/instanceMatrixMotion'
@@ -188,6 +189,9 @@ function JsonFloorReady({
     <group
       name="FloorInterior"
       position={[0, spec.elevation + SLAB_M, 0]}
+      onClick={(event) => {
+        takeWorkstationClick(spec.id, event)
+      }}
       onDoubleClick={(event) => event.stopPropagation()}
     >
       <group key={spec.id} name="FloorPlate">
@@ -346,6 +350,9 @@ function PrebuiltFloorInterior({
     <group
       name="FloorInterior"
       position={[0, spec.elevation + SLAB_M, 0]}
+      onClick={(event) => {
+        takeWorkstationClick(spec.id, event)
+      }}
       onDoubleClick={(event) => event.stopPropagation()}
     >
       <primitive object={prebuilt.content} dispose={null} />

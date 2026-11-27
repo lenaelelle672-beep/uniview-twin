@@ -60,6 +60,7 @@ import { workspaceFinish } from '../../floors/workspaceFinish'
 import { basementRoomLabels } from './roomLabels'
 import { InstancedSlots, Workstations } from './Workstations'
 import { WorkstationExplodeStems } from './WorkstationExplodeStems'
+import { takeWorkstationClick } from './workstationPick'
 
 const tables = canteenTables().map((table) => ({ ...table, rot: 0 }))
 const diningChairs = canteenChairs(canteenTables())
@@ -95,7 +96,14 @@ export function B1Interior({ slots, colors, devices }: { slots: Slot[]; colors: 
   const ceilingZ = (B1_CEILING.z0 + B1_CEILING.z1) / 2
 
   return (
-    <group name="FloorInterior" position={[0, -5.5 + SLAB_M, 0]} onDoubleClick={(event) => event.stopPropagation()}>
+    <group
+      name="FloorInterior"
+      position={[0, -5.5 + SLAB_M, 0]}
+      onClick={(event) => {
+        takeWorkstationClick('B1', event)
+      }}
+      onDoubleClick={(event) => event.stopPropagation()}
+    >
       <group name="FloorPlate">
         <mesh ref={setSlabMesh} name="FloorSlab" geometry={slab} material={workspaceFinish('B1')?.floor ?? slabMaterial} receiveShadow />
         <MeasureSurface name="PickBvh:measure-slab" target={slabMesh} />

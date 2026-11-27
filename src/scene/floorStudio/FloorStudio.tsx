@@ -213,6 +213,7 @@ function Stage({ floorId, mode }: { floorId: string; mode: StudioMode }) {
   const fogKept = useRef<{ fog: { density?: number }; density: number } | null>(null)
   const dimmed = useRef<Array<{ light: { intensity: number }; intensity: number }>>([])
   const bakedFor = useRef<Object3D | null>(null)
+  const blocked = useRef<Array<{ object: Object3D; raycast: Object3D['raycast'] }>>([])
   const envKept = useRef<number | null>(null)
   const keyRef = useRef(palette.key)
   keyRef.current = palette.key
@@ -282,6 +283,8 @@ function Stage({ floorId, mode }: { floorId: string; mode: StudioMode }) {
       // 中途卸下时把还没放回去的节点放回去。
       for (const object of held) object.visible = true
       held.length = 0
+      for (const item of blocked.current) item.object.raycast = item.raycast
+      blocked.current.length = 0
       if (fogKept.current) fogKept.current.fog.density = fogKept.current.density
       fogKept.current = null
       for (const item of dimmed.current) item.light.intensity = item.intensity
@@ -369,8 +372,13 @@ function Stage({ floorId, mode }: { floorId: string; mode: StudioMode }) {
     for (let index = 0; index < children.length; index += 1) {
       const child = children[index]
       if (child.name === 'FloorInterior') interior = child
-      if (!child.visible) continue
       if (!hiddenInStudio(child, children[index - 1])) continue
+      // 父级隐藏挡不住子网格的射线。收进展台的楼体要让射线直接穿过去，点得到工位。
+      if (!blocked.current.some((item) => item.object === child)) {
+        blocked.current.push({ object: child, raycast: child.raycast })
+        child.raycast = () => false
+      }
+      if (!child.visible) continue
       child.visible = false
       held.push(child)
     }

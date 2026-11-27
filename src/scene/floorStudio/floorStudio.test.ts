@@ -150,6 +150,8 @@ describe('单层展台', () => {
     expect(stage).toMatch(/\}, 0\.5\)/)
     expect(stage).toMatch(/\}, 1000\)/)
     expect(stage.match(/object\.visible = true/g)?.length).toBeGreaterThanOrEqual(2)
+    expect(stage.match(/item\.object\.raycast = item\.raycast/g)?.length).toBeGreaterThanOrEqual(1)
+    expect(stage).toMatch(/child\.raycast = \(\) => false/)
     expect(stage.match(/item\.light\.intensity = item\.intensity/g)?.length).toBeGreaterThanOrEqual(2)
     expect(stage.match(/\.fog\.density = /g)?.length).toBeGreaterThanOrEqual(2)
     expect(stage.match(/environmentIntensity = envKept\.current/g)?.length).toBeGreaterThanOrEqual(2)
