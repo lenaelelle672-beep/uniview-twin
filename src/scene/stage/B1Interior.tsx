@@ -56,8 +56,10 @@ import { FloorMultiOutlines, FocusedDeskOutlines } from './DeskOutline.tsx'
 import { FloorDecor } from './lazyFloorDecor'
 import { CameraFov } from '../../cameras-demo/lazyCameraFov'
 import { ZoneHeat } from './lazyZoneHeat'
+import { workspaceFinish } from '../../floors/workspaceFinish'
 import { basementRoomLabels } from './roomLabels'
 import { InstancedSlots, Workstations } from './Workstations'
+import { WorkstationExplodeStems } from './WorkstationExplodeStems'
 
 const tables = canteenTables().map((table) => ({ ...table, rot: 0 }))
 const diningChairs = canteenChairs(canteenTables())
@@ -95,7 +97,7 @@ export function B1Interior({ slots, colors, devices }: { slots: Slot[]; colors: 
   return (
     <group name="FloorInterior" position={[0, -5.5 + SLAB_M, 0]} onDoubleClick={(event) => event.stopPropagation()}>
       <group name="FloorPlate">
-        <mesh ref={setSlabMesh} name="FloorSlab" geometry={slab} material={slabMaterial} receiveShadow />
+        <mesh ref={setSlabMesh} name="FloorSlab" geometry={slab} material={workspaceFinish('B1')?.floor ?? slabMaterial} receiveShadow />
         <MeasureSurface name="PickBvh:measure-slab" target={slabMesh} />
       </group>
       <ZoneHeat floorId="B1" />
@@ -120,7 +122,8 @@ export function B1Interior({ slots, colors, devices }: { slots: Slot[]; colors: 
         <mesh geometry={elevatorGeometry} material={darkMaterial} />
       </group>
       <InstancedSlots name="FloorColumns" geometry={columnGeometry} material={columnMaterial} slots={columns} />
-      <Workstations slots={slots} colors={colors} />
+      <Workstations slots={slots} colors={colors} floorId="B1" />
+      <WorkstationExplodeStems />
       <FloorMultiOutlines floorId="B1" />
       <FocusedDeskOutlines floorId="B1" />
       <DeskFlash floorId="B1" />

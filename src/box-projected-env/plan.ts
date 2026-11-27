@@ -16,8 +16,11 @@ export type BoxEnvHdrUrl = (typeof BOX_ENV_HDR_URLS)[number]
 /** 幕墙一侧的材质名。室内盒投影不改它们的 envMapIntensity。 */
 export const CURTAIN_BOUNDARY_NAMES = ['幕墙', '格栅', '接缝', '铝翅', '檐口'] as const
 
-/** materials.ts 里幕墙和格栅的 customProgramCacheKey。 */
-export const CURTAIN_CACHE_KEYS = ['twin-curtain-v4', 'twin-grille-v1'] as const
+/**
+ * materials.ts 里幕墙和格栅的 customProgramCacheKey。
+ * 带 -detail 的是 scene/facadeDetail 在首帧之后接上近景细节时换的键，同一批材质。
+ */
+export const CURTAIN_CACHE_KEYS = ['twin-curtain-v4', 'twin-curtain-v4-detail', 'twin-grille-v1'] as const
 
 export const BOX_ENV_LAYERS = {
   curtain: 'envMapIntensity-unchanged',

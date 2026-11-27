@@ -26,6 +26,7 @@ import {
   assignRestoredSettings,
   assignStencilSettings,
   captureDepthSnap,
+  dropRenderTargetGpu,
   isComposerStencilTarget,
 } from './composerStencil'
 import {
@@ -212,6 +213,83 @@ describe('FloorCut stencil 封盖', () => {
     expect(input.depthTexture.format).toBe(DepthFormat)
     expect(input.depthTexture.type).toBe(FloatType)
     expect(assignRestoredSettings(input, snap)).toBe(false)
+  })
+
+  it('还原后紧接着再升级、中间没画过帧，深度贴图仍会重建', () => {
+    // 按 three WebGLTextures 的记账方式做最小替身：每张贴图按格式 key 记一个 GL 对象，
+    // key 没变就不再建；只有 dispose 事件会清记录。
+    type TexProps = { __webglInit?: boolean; __cacheKey?: string; __webglTexture?: { id: number; deleted: boolean } }
+    type RtProps = { __webglFramebuffer?: object; __boundDepthTexture?: unknown }
+    const store = new Map<object, TexProps & RtProps>()
+    const propsOf = (key: object) => {
+      let found = store.get(key)
+      if (!found) {
+        found = {}
+        store.set(key, found)
+      }
+      return found
+    }
+    let made = 0
+    const gl = {
+      properties: { get: propsOf },
+      getContext: () => ({
+        deleteFramebuffer: () => {},
+        deleteTexture: (texture: { deleted: boolean } | undefined) => {
+          if (texture) texture.deleted = true
+        },
+      }),
+    } as unknown as Parameters<typeof dropRenderTargetGpu>[0]
+
+    const target = new WebGLRenderTarget(4, 4)
+    const depth = new DepthTexture(4, 4, FloatType)
+    depth.name = 'EffectComposer.InputDepth'
+    depth.format = DepthFormat
+    target.depthTexture = depth
+
+    /** 相当于下一帧 setRenderTarget：没有 FBO 就重建，并按 key 取或建深度贴图。 */
+    const present = () => {
+      const rt = propsOf(target)
+      rt.__webglFramebuffer ??= {}
+      const tex = propsOf(depth)
+      if (tex.__webglInit === undefined) {
+        tex.__webglInit = true
+        const onDispose = () => {
+          depth.removeEventListener('dispose', onDispose)
+          const live = propsOf(depth).__webglTexture
+          if (live) live.deleted = true
+          store.delete(depth)
+        }
+        depth.addEventListener('dispose', onDispose)
+      }
+      const key = `${depth.format}:${depth.type}`
+      if (key !== tex.__cacheKey) {
+        made += 1
+        tex.__cacheKey = key
+        tex.__webglTexture = { id: made, deleted: false }
+      }
+      return propsOf(depth).__webglTexture
+    }
+
+    expect(present()?.deleted).toBe(false)
+
+    const snap = captureDepthSnap(target)
+    expect(assignStencilSettings(target)).toBe(true)
+    dropRenderTargetGpu(gl, target)
+    const armed = present()
+    expect(armed?.deleted).toBe(false)
+
+    // Suspense 收起再放开：cleanup 还原，effect 立刻再升级，中间没有 present。
+    expect(assignRestoredSettings(target, snap)).toBe(true)
+    dropRenderTargetGpu(gl, target)
+    expect(armed?.deleted).toBe(true)
+    expect(assignStencilSettings(target)).toBe(true)
+    dropRenderTargetGpu(gl, target)
+
+    const rebuilt = present()
+    expect(rebuilt).toBeDefined()
+    expect(rebuilt?.deleted).toBe(false)
+    expect(rebuilt).not.toBe(armed)
+    expect(propsOf(target).__webglFramebuffer).toBeDefined()
   })
 
   it('Canvas 只多 stencil，封盖懒挂载且不进硬门禁文件', () => {

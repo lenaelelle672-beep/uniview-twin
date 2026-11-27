@@ -1,16 +1,10 @@
-import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { loadFloorPlan } from '../floors/loadFloor'
 import { overviewFloorRows, stripFloorRows, writeFloorMarkerProbe } from '../scene/floorMarkers'
 import { useTwinStore } from '../store/store'
 
-export interface PendingFloorSelection {
-  commit: () => void
-  cancel: () => void
-}
-
 interface FloorListProps {
   open: boolean
-  pendingFloor: RefObject<PendingFloorSelection | null>
 }
 
 function prefetchFloorPlan(floorId: string) {
@@ -18,14 +12,19 @@ function prefetchFloorPlan(floorId: string) {
   if (floorId !== 'B1') void loadFloorPlan(floorId).catch(() => {})
 }
 
-export function FloorList({ open, pendingFloor }: FloorListProps) {
+/** 进层，接着把工位炸开。炸开的轮询和闩在晚挂文件里，不进首屏包。 */
+function enterAndOpen(floor: { id: string }, fly: boolean) {
+  const { emitFloorFly, enterFloor } = useTwinStore.getState()
+  if (fly) emitFloorFly(floor.id)
+  enterFloor(floor.id)
+  void import('../floor-rail/openStations').then((mod) => mod.openStationExplode())
+}
+
+export function FloorList({ open }: FloorListProps) {
   const floors = useTwinStore((state) => state.floors)
   const view = useTwinStore((state) => state.view)
   const selectedFloor = useTwinStore((state) => state.selectedFloor)
   const hoveredFloor = useTwinStore((state) => state.hoveredFloor)
-  const setSelectedFloor = useTwinStore((state) => state.setSelectedFloor)
-  const enterFloor = useTwinStore((state) => state.enterFloor)
-  const emitFloorFly = useTwinStore((state) => state.emitFloorFly)
   const setHoveredFloor = useTwinStore((state) => state.setHoveredFloor)
   const listRef = useRef<HTMLDivElement>(null)
   const strip = !open
@@ -37,8 +36,6 @@ export function FloorList({ open, pendingFloor }: FloorListProps) {
   useLayoutEffect(() => {
     writeFloorMarkerProbe(shown.length)
   }, [shown.length])
-
-  useLayoutEffect(() => () => pendingFloor.current?.cancel(), [view, pendingFloor])
 
   useLayoutEffect(() => {
     if (!open || !selectedFloor || !listRef.current) return
@@ -66,33 +63,21 @@ export function FloorList({ open, pendingFloor }: FloorListProps) {
               data-offline={floor.offlineCount}
               aria-label={`${floor.id} ${floor.name}，告警 ${floor.alarmCount}，离线 ${floor.offlineCount}`}
               aria-pressed={selected}
-              onClick={(event) => {
-                pendingFloor.current?.cancel()
+              onClick={() => {
                 prefetchFloorPlan(floor.id)
-                if (view === 'floor') {
-                  enterFloor(floor.id)
+                const state = useTwinStore.getState()
+                const overview = state.view === 'building'
+                // 单层里换层，或总览炸开后再点已选中的那层：进层，接着炸开工位。
+                if (state.view === 'floor' || (overview && state.exploded && state.selectedFloor === floor.id)) {
+                  enterAndOpen(floor, overview)
                   return
                 }
-                if (view === 'blueprint' || event.detail === 0) {
-                  setSelectedFloor(floor.id)
-                  return
-                }
-                // D253：总览单击只选中。双击的第一下先不画高亮，避免挡住进层。
-                const commit = () => {
-                  cancel()
-                  setSelectedFloor(floor.id)
-                }
-                const timer = setTimeout(commit, 280)
-                function cancel() {
-                  clearTimeout(timer)
-                  pendingFloor.current = null
-                }
-                pendingFloor.current = { commit, cancel }
+                // 总览第一下：选中这层并炸开全楼。蓝图里只选中。
+                state.setSelectedFloor(floor.id)
+                if (overview) state.setExploded(true)
               }}
               onDoubleClick={() => {
-                pendingFloor.current?.cancel()
-                emitFloorFly(floor.id)
-                enterFloor(floor.id)
+                enterAndOpen(floor, true)
                 prefetchFloorPlan(floor.id)
               }}
               onMouseEnter={() => {

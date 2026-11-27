@@ -4,9 +4,9 @@ import { floorSpec } from '../data/floors'
 import { getFloorPlan } from './cache'
 import { buildPrebuiltInterior, buildPrebuiltInteriorSliced, peekPrebuiltInterior } from './floorInteriorMesh'
 import { hydrateFloorFromDisk } from './hydrateForTests'
-import { monitorGeometry } from '../scene/stage/geometry'
+import { MONITOR_SCREEN_PATCHES, monitorGeometry } from '../scene/stage/geometry'
 import { monitorMaterial } from '../scene/stage/materials'
-import { workspaceFinish } from './workspaceFinish'
+import { MONITOR_SCREEN_KEY, workspaceFinish } from './workspaceFinish'
 import { floorWallSlots } from './wallSlots'
 
 describe('D283 各层室内几何', () => {
@@ -50,7 +50,36 @@ describe('D283 各层室内几何', () => {
     expect(built.monitors?.count).toBe(plan.desks.length)
     expect(finish.monitor.getAttribute('position').count).toBe(24)
     expect(finish.monitor.getAttribute('position').array).toEqual(monitorGeometry.getAttribute('position').array.slice(0, 72))
-    expect(workspaceFinish('F7')).toBeUndefined()
+    expect(workspaceFinish('F7')).toBe(finish)
+    expect(workspaceFinish('B1')).toBe(finish)
+    expect(workspaceFinish('')).toBeUndefined()
+  })
+
+  it('状态屏只换着色器：正面画屏幕界面，中间取样区保持纯状态色，其余面是机壳', () => {
+    workspaceFinish('F12')
+    expect(monitorMaterial.customProgramCacheKey()).toBe(MONITOR_SCREEN_KEY)
+    const shader = {
+      vertexShader: '#include <common>\n#include <begin_vertex>',
+      fragmentShader: '#include <common>\n#include <opaque_fragment>',
+    }
+    ;(monitorMaterial.onBeforeCompile as unknown as (next: typeof shader) => void)(shader)
+    expect(shader.vertexShader).toContain('vTwinScreen = vec3(uv, step(0.5, normal.z));')
+    expect(shader.fragmentShader).toContain('mix(tsCase, mix(tsUi, tsCase, tsBezel), vTwinScreen.z)')
+    // 界面元素的起点都在取样面片之外。面片最外到半幅的 0.26 + 0.2 = 0.46。
+    const reach = Math.max(...MONITOR_SCREEN_PATCHES.flatMap((patch) => [Math.abs(patch.u) + patch.su, Math.abs(patch.v) + patch.sv]))
+    expect(reach).toBeCloseTo(0.46)
+    const starts = [
+      ...shader.fragmentShader.matchAll(/smoothstep\((-?\d\.\d+) - tsw\.[xy], -?\d\.\d+ \+ tsw\.[xy], ts(?:q|Edge)\./g),
+    ].map((hit) => Math.abs(Number(hit[1])))
+    expect(starts).toHaveLength(5)
+    for (const start of starts) expect(start).toBeGreaterThan(reach + 0.08)
+    // 正面法线后仰之后 z 仍然过半，顶面和底面不过半。
+    const normals = workspaceFinish('F12')!.monitor.getAttribute('normal')
+    const front = new Set<number>()
+    for (let index = 0; index < normals.count; index += 1) if (normals.getZ(index) > 0.5) front.add(index)
+    expect(front.size).toBe(4)
+    expect(monitorMaterial.toneMapped).toBe(false)
+    expect(monitorMaterial.vertexColors).toBe(false)
   })
 
   it('预热走主场景 compileAsync，上传不绘制，外壳裁切平面数为 1', () => {

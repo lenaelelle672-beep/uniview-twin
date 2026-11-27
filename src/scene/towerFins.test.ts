@@ -53,7 +53,10 @@ describe('T135 塔楼 FinRow 与幕墙格线', () => {
 
   it('塔楼 FinRow 在懒载模块里挂到每层外壳，打开幕墙或隐藏楼层时卸掉', () => {
     const mount = read('../components/scene/TowerFins.tsx')
-    expect(mount).toMatch(/import \{ FinRow \} from '\.\/Fins'/)
+    // 塔楼合批写在晚挂模块自己的 TowerFinBatch 里。首屏包里的 Fins.tsx 不为塔楼加参数。
+    expect(mount).not.toMatch(/from '\.\/Fins'/)
+    expect(mount).toMatch(/finsAlong\(points, spacing, TOWER_FIN_FOCUS/)
+    expect(mount).toMatch(/<instancedMesh/)
     expect(mount).toMatch(/spacing=\{TOWER_FIN_SPACING_M\}/)
     expect(mount).toMatch(/hidden \|\| opened/)
     expect(mount).not.toMatch(/from '@react-three\/drei'/)

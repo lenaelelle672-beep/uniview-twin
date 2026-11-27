@@ -71,12 +71,14 @@ varying float vStatus;
 void main() {
   vUv = uv;
   vStatus = aStatus;
-  float pulse = abs(aStatus - 2.0) < 0.5
-    ? (uDiscrete > 0.5 ? (uTime > 0.5 ? 1.16 : 1.0) : 1.0 + 0.16 * sin(uTime * 3.0))
+  bool isAlarm = abs(aStatus - 2.0) < 0.5;
+  float baseScale = isAlarm ? 1.38 : 0.76;
+  float pulse = isAlarm
+    ? (uDiscrete > 0.5 ? (uTime > 0.5 ? 1.14 : 1.0) : 1.0 + 0.12 * sin(uTime * 3.2))
     : 1.0;
   vec4 worldCenter = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
   vec4 mvPosition = viewMatrix * worldCenter;
-  mvPosition.xy += position.xy * pulse;
+  mvPosition.xy += position.xy * (baseScale * pulse);
   gl_Position = projectionMatrix * mvPosition;
 }
 `
@@ -101,37 +103,63 @@ void main() {
 
 function createBadgeAtlas(): CanvasTexture {
   const canvas = document.createElement('canvas')
-  canvas.width = 256
-  canvas.height = 64
+  canvas.width = 512
+  canvas.height = 128
   const context = canvas.getContext('2d')
   if (!context) throw new Error('圆标图集创建失败')
-  const colors = ['#2fbf71', '#3d7dff', '#ff4d4f', '#8d96a3']
+  const colors = ['#29d17d', '#4c8dff', '#ff4d4f', '#94a0b0']
   colors.forEach((color, index) => {
     context.save()
-    context.translate(index * 64, 0)
+    context.translate(index * 128, 0)
+    // 深曜石玻璃拟态微胶囊底盘 + 金属细边环（告别大色块贴纸廉价感）
+    context.beginPath()
+    context.arc(64, 64, 54, 0, Math.PI * 2)
+    context.fillStyle = index === 2 ? 'rgba(42, 14, 18, 0.94)' : 'rgba(15, 23, 36, 0.90)'
+    context.fill()
+    context.lineWidth = index === 2 ? 5 : 3
+    context.strokeStyle = index === 2 ? '#ff6b6b' : 'rgba(196, 212, 230, 0.48)'
+    context.stroke()
+
     context.fillStyle = color
     context.strokeStyle = color
     context.lineCap = 'round'
-    context.lineWidth = 10
+    context.lineJoin = 'round'
+    context.lineWidth = 8
     if (index === 0) {
+      // 在线：精密双环翠绿点
       context.beginPath()
-      context.arc(32, 32, 22, 0, Math.PI * 2)
+      context.arc(64, 64, 24, 0, Math.PI * 2)
+      context.lineWidth = 5
+      context.stroke()
+      context.beginPath()
+      context.arc(64, 64, 11, 0, Math.PI * 2)
       context.fill()
     } else if (index === 1) {
-      context.fillRect(10, 10, 44, 44)
-    } else if (index === 2) {
+      // 空闲：圆角科技蓝方标
       context.beginPath()
-      context.moveTo(32, 8)
-      context.lineTo(56, 54)
-      context.lineTo(8, 54)
+      context.roundRect(42, 42, 44, 44, 8)
+      context.lineWidth = 6
+      context.stroke()
+      context.fillRect(54, 54, 20, 20)
+    } else if (index === 2) {
+      // 告警：高对比珊瑚红三角警示标 + 感叹芯
+      context.beginPath()
+      context.moveTo(64, 30)
+      context.lineTo(94, 84)
+      context.lineTo(34, 84)
       context.closePath()
       context.fill()
+      context.fillStyle = '#ffffff'
+      context.fillRect(61, 49, 6, 17)
+      context.fillRect(61, 71, 6, 6)
     } else {
+      // 离线：哑光银灰精密叉标
       context.beginPath()
-      context.moveTo(14, 14)
-      context.lineTo(50, 50)
-      context.moveTo(50, 14)
-      context.lineTo(14, 50)
+      context.moveTo(46, 46)
+      context.lineTo(82, 82)
+      context.moveTo(82, 46)
+      context.lineTo(46, 82)
+      context.lineWidth = 7
       context.stroke()
     }
     context.restore()

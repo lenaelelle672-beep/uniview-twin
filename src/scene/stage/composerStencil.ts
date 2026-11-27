@@ -18,8 +18,6 @@ export type DepthSnap = {
 type GlProps = {
   get: (obj: object) => {
     __webglFramebuffer?: WebGLFramebuffer | null
-    __webglTexture?: WebGLTexture | null
-    __webglInit?: unknown
     __boundDepthTexture?: unknown
   }
 }
@@ -85,7 +83,16 @@ function rendererProperties(gl: WebGLRenderer): GlProps | null {
   return props ?? null
 }
 
-/** 丢掉旧 FBO，下一帧 setRenderTarget 会按新的 stencilBuffer / 深度格式重建。 */
+/**
+ * 丢掉旧 FBO，下一帧 setRenderTarget 会按新的 stencilBuffer / 深度格式重建。
+ *
+ * 深度贴图走 three 自己的 dispose 事件，不直接删 GL 对象。
+ * three 按 `__cacheKey` 记着每张贴图的 WebGLTexture。手动 deleteTexture 之后 key 还在，
+ * 还原和再次升级之间如果没有画过一帧（Suspense 收起又放开时 layout effect 会连着跑），
+ * 两次改格式抵消，key 没变，three 不再建新贴图，输入缓冲就没有深度附件：
+ * 主场景按绘制顺序互相盖，工位桌椅整片消失。
+ * dispose 只发事件，DepthTexture 对象不变，N8AO 握着的引用仍然有效。
+ */
 export function dropRenderTargetGpu(gl: WebGLRenderer, target: WebGLRenderTarget) {
   const properties = rendererProperties(gl)
   if (!properties) return
@@ -95,15 +102,10 @@ export function dropRenderTargetGpu(gl: WebGLRenderer, target: WebGLRenderTarget
     ctx.deleteFramebuffer(rtProps.__webglFramebuffer)
     rtProps.__webglFramebuffer = undefined
   }
-  rtProps.__boundDepthTexture = undefined
   const depth = target.depthTexture
-  if (!depth) return
-  const depthProps = properties.get(depth)
-  if (depthProps.__webglTexture) {
-    ctx.deleteTexture(depthProps.__webglTexture)
-    depthProps.__webglTexture = undefined
-  }
-  depthProps.__webglInit = undefined
+  // three 在 dispose 监听里删 WebGLTexture、清贴图属性和来源表，并解除渲染目标上的绑定记录。
+  depth?.dispose()
+  rtProps.__boundDepthTexture = undefined
 }
 
 export type ComposerStencilArm = {

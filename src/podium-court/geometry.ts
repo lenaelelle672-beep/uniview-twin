@@ -344,6 +344,39 @@ export interface CourtShrubPlacement {
   asset: 'lo' | 'hi'
 }
 
+// 图 13、14：一层连廊面向 B1 的外沿是连续矮绿篱。花池和叶冠宽高按照片估算。
+function addPromenadePlanter(curb: MeshArrays, plants: MeshArrays) {
+  const radius = PLAZA_OUTER_M + 0.16
+  const soilY = COURT_CURB_Y_M + COURT_CURB_HEIGHT_M
+  addSlab(curb, sector(radius - 0.38, radius + 0.38, PLAZA_START_DEG, 0), COURT_CURB_Y_M, soilY)
+
+  // A single rounded canopy shares the terrace planting mesh and its material.
+  const sections = Math.ceil(Math.abs(PLAZA_START_DEG) * Math.PI / 180 * radius / 0.65)
+  const start = PLAZA_START_DEG + 0.4
+  const end = -0.4
+  const profile = [[-0.31, 0], [-0.30, 0.66], [-0.15, 1], [0.16, 0.96], [0.30, 0.62], [0.31, 0]]
+  let previous: number[] = []
+  for (let i = 0; i <= sections; i++) {
+    const angle = start + (end - start) * i / sections
+    const height = 0.31 + 0.045 * Math.sin(i * 1.7) + 0.035 * Math.sin(i * 0.6)
+    const row = profile.map(([offset, fraction]) => {
+      const [x, z] = polarPoint(radius + offset, angle)
+      return pushVertex(plants, x, soilY + height * fraction, z)
+    })
+    if (i === 0 || i === sections) {
+      for (let j = 1; j < row.length - 1; j++) {
+        if (i === 0) addTriangle(plants, row[0], row[j], row[j + 1])
+        else addTriangle(plants, row[0], row[j + 1], row[j])
+      }
+    }
+    for (let j = 1; j < previous.length; j++) {
+      addTriangle(plants, previous[j - 1], row[j - 1], row[j])
+      addTriangle(plants, previous[j - 1], row[j], previous[j])
+    }
+    previous = row
+  }
+}
+
 // Each flight meets the continuous curved landing at the foot of its seven risers.
 // Both stair aisles descend from the park edge towards the B1 facade (drawings 01/05, photo 14).
 export function makeCourtLandscape() {
@@ -357,7 +390,7 @@ export function makeCourtLandscape() {
     addSlab(curb, points, COURT_CURB_Y_M, COURT_CURB_Y_M + COURT_CURB_HEIGHT_M)
   }
   for (const [start, end] of gardens) coping(sector(PLAZA_INNER_M - halfCurb, PLAZA_INNER_M + halfCurb, start, end))
-  coping(sector(PLAZA_OUTER_M - halfCurb, PLAZA_OUTER_M + halfCurb, PLAZA_START_DEG, 0))
+  addPromenadePlanter(curb, plants)
   for (const angle of [PLAZA_START_DEG, 0]) {
     coping(sector(PLAZA_INNER_M, PLAZA_OUTER_M, angle - 0.33, angle + 0.33))
   }

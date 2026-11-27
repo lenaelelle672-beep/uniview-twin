@@ -21,6 +21,14 @@ function noteInput(): void {
   inputAt = performance.now()
 }
 
+/**
+ * 不是从输入事件里直接发起、但确实是用户刚要的动作（进层后等镜头到位再炸开工位）。
+ * 不记这一笔的话，停稳的单层会把它的第一帧攒到安静期结束才画。
+ */
+export function noteFrameInput(now = performance.now()): void {
+  inputAt = now
+}
+
 /** 键和点击的处理函数可能比本监听更早注册。同步 invalidate 时 window.event 仍是那次输入。 */
 export function frameInputActive(now = performance.now()): boolean {
   return inputActive(now)

@@ -33,9 +33,9 @@ type FocusRig = CameraControlsImpl & {
   setFocalOffset?: (x: number, y: number, z: number, enableTransition?: boolean) => Promise<void>
 }
 
-const FLOOR_FOV = 48
-const DESK_FOV = 42
-const POLAR_DIP = 1.05
+const FLOOR_FOV = 44
+const DESK_FOV = 38
+const POLAR_DIP = 0.78
 
 const corner = new Vector3()
 
@@ -203,9 +203,9 @@ function flyToDesk(
   } catch {
     return false
   }
-  const target = new Vector3(local.x, 0.55, local.z)
+  const target = new Vector3(local.x, 0.62, local.z)
   interior.localToWorld(target)
-  const eye = target.clone().add(new Vector3(2.6, 5.4, 6.8))
+  const eye = target.clone().add(new Vector3(2.35, 3.05, 4.35))
   rig.maxPolarAngle = Math.PI
   setFov(camera, DESK_FOV)
   const started = performance.now()

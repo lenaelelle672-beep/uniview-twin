@@ -19,6 +19,7 @@ import { CameraFov } from '../cameras-demo/lazyCameraFov'
 import { ZoneHeat } from '../scene/stage/lazyZoneHeat'
 import { MonitorDepthProxies } from '../scene/stage/MonitorDepthProxies'
 import { InstancedSlots, Workstations } from '../scene/stage/Workstations'
+import { WorkstationExplodeStems } from '../scene/stage/WorkstationExplodeStems'
 import { glyphTimingProbeEnabled } from '../scene/stage/glyphProbe'
 import { roomLabelCharacters, type RoomLabel } from '../scene/stage/roomLabels'
 import { InstanceMatrixMotion } from '../scene/instanceMatrixMotion'
@@ -206,6 +207,7 @@ function JsonFloorReady({
         castShadow={false}
       />
       <Workstations slots={slots} colors={colors} floorId={spec.id} />
+      <WorkstationExplodeStems />
       <FloorMultiOutlines floorId={spec.id} />
       <FocusedDeskOutlines floorId={spec.id} />
       <InstancedSlots name="OfficeDesks" geometry={officeDeskGeometry} material={woodMaterial} slots={officeSlots} />
@@ -348,6 +350,7 @@ function PrebuiltFloorInterior({
     >
       <primitive object={prebuilt.content} dispose={null} />
       <InstanceMatrixMotion root={prebuilt.content} />
+      <WorkstationExplodeStems />
       <MeasureSurface name="PickBvh:measure-slab" target={slabMesh} />
       <ZoneHeat floorId={spec.id} />
       <CameraFov floorId={spec.id} />

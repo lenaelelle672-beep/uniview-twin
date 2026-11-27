@@ -1339,6 +1339,24 @@ interface Window {
     impl: 'drei-useGLTF'
   }
   /**
+   * 幕墙室内视差和裙房接触阴影。首帧 2600ms 之后才接到材质上，接好之后才有这个值。
+   * at 是 performance.now()，materials 是换了着色器的材质数。
+   */
+  __twinFacadeDetail?: {
+    on: true
+    at: number
+    materials: number
+  }
+  /**
+   * 单层展台。level 是台面淡入进度（0 到 1），
+   * hidden 是上一帧出图时收起来的场景根节点数。
+   */
+  __twinFloorStudio?: {
+    floorId: string
+    level: number
+    hidden: number
+  }
+  /**
    * T074：工位显示器和摄像头预览。默认关。
    * 图层 screenVideo、?screenVideo=1 或 ?demoEdit=1 打开后才挂 drei useVideoTexture。
    * hls 为假：只播本地 mp4，不接 HLS / CDN。

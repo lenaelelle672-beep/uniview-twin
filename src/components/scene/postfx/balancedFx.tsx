@@ -196,9 +196,9 @@ function BalancedAO() {
       quality="performance"
       halfRes
       screenSpaceRadius
-      aoRadius={2.2}
-      intensity={1.05}
-      distanceFalloff={1.1}
+      aoRadius={2.8}
+      intensity={1.85}
+      distanceFalloff={1.0}
       denoiseSamples={4}
       denoiseRadius={2}
     />

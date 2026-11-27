@@ -86,7 +86,7 @@ export function TowerInterior({
       <mesh geometry={meetingFrameGeometry} material={metalMaterial} castShadow />
       <mesh geometry={meetingGlassGeometry} material={meetingGlassMaterial} />
       <InstancedSlots name="FloorColumns" geometry={columnGeometry} material={columnMaterial} slots={columns} />
-      <Workstations slots={slots} colors={colors} />
+      <Workstations slots={slots} colors={colors} floorId={spec.id} />
       <FloorMultiOutlines floorId={spec.id} />
       <FocusedDeskOutlines floorId={spec.id} />
       <DeskFlash floorId={spec.id} />

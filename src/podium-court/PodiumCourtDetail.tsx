@@ -16,12 +16,12 @@ import {
   makePodiumRoof,
   type MeshArrays,
 } from './geometry'
+import { PodiumCourtNodeIndex } from './namedObjectIndex'
 
 void useLoader
 
 const COURT_TREE_LO = '/models/street-tree-lo.glb'
 const COURT_TREE_HI = '/models/street-tree-hi.glb'
-
 function ArraysGeometry({ mesh }: { mesh: MeshArrays }) {
   const positions = useMemo(() => new Float32Array(mesh.positions), [mesh])
   const normals = useMemo(() => new Float32Array(mesh.normals), [mesh])
@@ -182,6 +182,7 @@ function CourtyardShrubs({ placements }: { placements: CourtShrubPlacement[] }) 
  */
 export function PodiumCourtDetail() {
   const scene = useThree((state) => state.scene)
+  const namedNodes = useMemo(() => new PodiumCourtNodeIndex(), [])
   const roof = useMemo(makePodiumRoof, [])
   const eastRoof = useMemo(() => makeEastRoofGrassMesh(), [])
   const services = useMemo(makeRoofServices, [])
@@ -210,25 +211,26 @@ export function PodiumCourtDetail() {
     )
   })
 
+  useEffect(() => () => namedNodes.dispose(), [namedNodes])
+
   useFrame(() => {
     const root = sceneRoot(scene)
-    const nextGrass = materialOf(root.getObjectByName('Park') as Mesh | undefined)
-    const nextWall = materialOf(root.getObjectByName('CourtyardWall') as Mesh | undefined)
-    const nextEave = materialOf(root.getObjectByName('PodiumEave') as Mesh | undefined)
-    const nextPaving = materialOf(root.getObjectByName('Parcel') as Mesh | undefined) ?? nextWall
+    namedNodes.sync(root)
+    const eaveMesh = namedNodes.get('PodiumEave') as Mesh | undefined
+    const nextGrass = materialOf(namedNodes.get('Park') as Mesh | undefined)
+    const nextWall = materialOf(namedNodes.get('CourtyardWall') as Mesh | undefined)
+    const nextEave = materialOf(eaveMesh)
+    const nextFrame = materialOf(namedNodes.get('PodiumArcadeColumns') as Mesh | undefined)
+    const nextPaving = materialOf(namedNodes.get('Parcel') as Mesh | undefined) ?? nextWall
     if (nextGrass !== grass) setGrass(nextGrass)
     if (nextWall !== wall) setWall(nextWall)
     if (nextEave !== eave) setEave(nextEave)
-    if (!frame) {
-      const column = materialOf(root.getObjectByName('PodiumArcadeColumns') as Mesh | undefined)
-      if (column) setFrame(column)
-    }
+    if (nextFrame !== frame) setFrame(nextFrame)
     if (nextPaving !== paving) setPaving(nextPaving)
 
-    const podium = root.getObjectByName('Podium')
+    const podium = namedNodes.get('Podium')
     const parentVisible = podium?.visible !== false && podium?.parent?.visible !== false
     if (parentVisible !== live) setLive(parentVisible)
-    const eaveMesh = root.getObjectByName('PodiumEave') as Mesh | undefined
     const planes = materialOf(eaveMesh)?.clippingPlanes
     const plane = planes && planes.length > 0 ? planes[0] : null
     const elevation = plane?.constant ?? Infinity

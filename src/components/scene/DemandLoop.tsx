@@ -383,6 +383,10 @@ export function DemandLoop() {
       <DemoEditHost />
       <DemoPlaqueHost />
       <WireframeHost />
+      <ExplodedInteriorHost />
+      <UrbanHorizonHost />
+      <FacadeDetailHost />
+      <FloorStudioHost />
       <TreeLodHost />
       {/* T135：塔楼 FinRow。DemandLoop 已在 hardGate 外（首帧约 2600ms），静态挂载不进首屏。 */}
       <TowerFins />
@@ -619,6 +623,149 @@ function WireframeHost() {
   }, [on])
 
   if (!on || !View) return null
+  return <View />
+}
+
+/**
+ * 总览楼层爆炸内胆（实心楼板 + 核心筒 + 工位群色带 + 轴测导轨）。
+ * 分包在首帧 2600ms 之后预取，不进 hardGate / balancedFx；总览第一次炸开时才挂载。
+ * 同一分包里还有炸开后的选层取景（ExplodedFocus）。
+ */
+function ExplodedInteriorHost() {
+  const want = useTwinStore((state) => state.view === 'building' && (state.exploded || (state.explodeProgress ?? 0) > 0))
+  const [parts, setParts] = useState<{ View: ComponentType; Focus: ComponentType } | null>(null)
+  // 内胆炸开过一次就一直挂着，收拢动画和下一次炸开不用重建几何。
+  const [opened, setOpened] = useState(false)
+
+  useEffect(() => {
+    if (want) setOpened(true)
+  }, [want])
+
+  useEffect(() => {
+    if (parts) return
+    let cancelled = false
+    let timer = 0
+    const tick = () => {
+      if (cancelled) return
+      const first = window.__twinFirstFrameAt
+      const late = first != null && performance.now() - first >= WIRE_AFTER_FIRST_MS
+      // 还没炸开也先把分包取回来，第一次点楼层时内胆和取景当场就在。
+      // 没出首帧时只有已经在炸开才取，预取不进首屏窗口。
+      if (late || (want && first == null)) {
+        void import('../../scene/explodeInterior/ExplodedFloorPlates').then((mod) => {
+          if (!cancelled) setParts({ View: mod.ExplodedFloorPlates, Focus: mod.ExplodedFocus })
+        })
+        return
+      }
+      timer = window.setTimeout(tick, 200)
+    }
+    tick()
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [parts, want])
+
+  if (!parts) return null
+  // 取景要在第一次炸开之前就挂着，它记着上一帧画面上的镜头位置。
+  return (
+    <>
+      <parts.Focus />
+      {opened && <parts.View />}
+    </>
+  )
+}
+
+/**
+ * 幕墙室内视差和裙房接触阴影。着色器文本在晚挂分包里，过了首帧 2600ms 才接到材质上，不进 hardGate。
+ * 白模不接：白模下这些材质只有底色和格线。接过一次之后留在材质上，切回白模由着色器里的开关关掉。
+ */
+function FacadeDetailHost() {
+  const lit = useTwinStore((state) => state.presentation === 'lit')
+  const gl = useThree((state) => state.gl)
+  const scene = useThree((state) => state.scene)
+  const camera = useThree((state) => state.camera)
+  const invalidate = useThree((state) => state.invalidate)
+
+  useEffect(() => {
+    if (!lit) return
+    let cancelled = false
+    let timer = 0
+    const tick = () => {
+      if (cancelled) return
+      const first = window.__twinFirstFrameAt
+      if (first != null && performance.now() - first >= WIRE_AFTER_FIRST_MS) {
+        void import('../../scene/facadeDetail/apply').then((mod) => {
+          if (!cancelled) void mod.applyFacadeDetail({ gl, scene, camera, invalidate })
+        })
+        return
+      }
+      timer = window.setTimeout(tick, 200)
+    }
+    tick()
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [camera, gl, invalidate, lit, scene])
+
+  return null
+}
+
+/**
+ * 滨江园区远景天际线体块（1 次绘制调用）。只在实景总览且过首帧 2600ms 窗口后挂载，不进 hardGate / 白模 / 单层。
+ */
+function UrbanHorizonHost() {
+  const enabled = useTwinStore((state) => state.view === 'building' && state.presentation === 'lit')
+  const [View, setView] = useState<ComponentType | null>(null)
+
+  useEffect(() => {
+    if (!enabled || View) return
+    let cancelled = false
+    let raf = 0
+    const tick = () => {
+      if (cancelled) return
+      const first = window.__twinFirstFrameAt
+      if (first != null && performance.now() - first >= WIRE_AFTER_FIRST_MS) {
+        void import('../../scene/urbanContext/UrbanHorizon').then((mod) => {
+          if (!cancelled) setView(() => mod.UrbanHorizon)
+        })
+        return
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    tick()
+    return () => {
+      cancelled = true
+      if (raf) cancelAnimationFrame(raf)
+    }
+  }, [View, enabled])
+
+  if (!enabled || !View) return null
+  return <View />
+}
+
+/**
+ * 单层展台：进了地上某层之后脚下换成干净台面，楼体和园区在出图时不画。
+ * 分包真进了单层才取。总览首屏不请求它，不进 hardGate / balancedFx。
+ * 不等首帧标记：直达单层的链接出完头几帧就停，那个标记可能一直没写上。
+ */
+function FloorStudioHost() {
+  const inside = useTwinStore((state) => state.view === 'floor')
+  const [View, setView] = useState<ComponentType | null>(null)
+
+  useEffect(() => {
+    if (!inside || View) return
+    let cancelled = false
+    void import('../../scene/floorStudio/FloorStudio').then((mod) => {
+      if (!cancelled) setView(() => mod.FloorStudio)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [View, inside])
+
+  if (!View) return null
   return <View />
 }
 

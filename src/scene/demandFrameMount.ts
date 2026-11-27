@@ -57,7 +57,7 @@ export function progressNeedsFrame(
   if (progress == null || !Number.isFinite(progress) || Math.abs(progress - target) <= PROGRESS_EPS) {
     return {
       moving: false,
-      clock: { previous: progress != null && Number.isFinite(progress) ? progress : clock.previous, movedAt: clock.movedAt },
+      clock: { previous: null, movedAt: -1 },
     }
   }
   if (clock.previous == null || progress !== clock.previous) {
@@ -78,10 +78,7 @@ export function badgeNeedsFrame(
   if (!animating) {
     return {
       moving: false,
-      clock: {
-        previous: progress != null && Number.isFinite(progress) ? progress : clock.previous,
-        movedAt: clock.movedAt,
-      },
+      clock: { previous: null, movedAt: -1 },
     }
   }
   if (progress == null || !Number.isFinite(progress)) {

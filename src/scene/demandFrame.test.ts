@@ -203,6 +203,30 @@ describe('工位停稳不再自续', () => {
     expect(guardDemandInvalidate(guarded)).toBe(guarded)
   })
 
+  it('换层后放行：上一层的停稳不拦新一层的出图', () => {
+    const settled = {
+      __twinView: 'floor',
+      __twinStationExplode: { animating: false, progress: 1 },
+      __twinSchedule: { holds: { motion: 0, people: 1, alarm: 1 } },
+      __twinCameraRested: true,
+    }
+    vi.stubGlobal('window', { ...settled, __twinInterior: { floorId: 'F12' } })
+    markStationDemandMotion()
+    const raw = vi.fn()
+    const guarded = guardDemandInvalidate(raw)
+    guarded()
+    expect(raw).toHaveBeenCalledTimes(0)
+    // 室内换成 F11：人物 / 告警的自续要能把新一层画出来。
+    vi.stubGlobal('window', { ...settled, __twinInterior: { floorId: 'F11' } })
+    expect(blockSettledFloorInvalidate()).toBe(false)
+    guarded()
+    guarded()
+    expect(raw).toHaveBeenCalledTimes(2)
+    // 新一层的工位动过之后，停稳闸门照旧。
+    markStationDemandMotion()
+    expect(blockSettledFloorInvalidate()).toBe(true)
+  })
+
   it('工位还在动、正在点、镜头未 rest、或不是单层时放行', () => {
     markStationDemandMotion()
     const raw = vi.fn()
@@ -302,6 +326,20 @@ describe('滑杆和徽标进度', () => {
     expect(decision.askBadge).toBe(true)
     decision = step(memory, { progress: 0, exploded: false, now: 900, view: 'floor', badge: false, badgeProgress: 1 })
     expect(decision.askBadge).toBe(false)
+  })
+
+  it('单层静止帧记下 progress=0 后点工位爆炸，首拍仍正常起搏不卡死', () => {
+    let memory = emptySyncMemory()
+    // 进层静止时先跑过一拍 progress=0, animating=false
+    let decision = step(memory, { progress: 0, exploded: false, now: 100, view: 'floor', badge: false, badgeProgress: 0 })
+    memory = decision.memory
+    expect(decision.askBadge).toBe(false)
+    // 点击工位爆炸：首拍仍是 progress=0，但 animating 变为 true，必须立刻要帧
+    decision = step(memory, { progress: 0, exploded: true, now: 600, view: 'floor', badge: true, badgeProgress: 0 })
+    memory = decision.memory
+    expect(decision.askBadge).toBe(true)
+    decision = step(memory, { progress: 0, exploded: true, now: 650, view: 'floor', badge: true, badgeProgress: 0.25 })
+    expect(decision.askBadge).toBe(true)
   })
 
   it('单层不跟楼层外壳进度', () => {

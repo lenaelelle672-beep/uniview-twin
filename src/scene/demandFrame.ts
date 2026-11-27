@@ -25,6 +25,8 @@ let generation = 0
 let delivering = false
 /** 工位时钟真正走过一拍之后才拦自续。进层准备还没点过工位时不拦。 */
 let stationMoved = false
+/** 工位停稳在哪一层。换了层，新一层要重新出图，闸门要等这一层的工位动过才再拦。 */
+let stationFloor: string | null = null
 
 /** 入口还没绑上时最多补这么多次，避免空转。 */
 const MISS_LIMIT = 8
@@ -107,8 +109,14 @@ export function demandFrameDelivering(): boolean {
   return delivering
 }
 
+function shownFloor(): string | null {
+  if (typeof window === 'undefined') return null
+  return window.__twinInterior?.floorId ?? null
+}
+
 export function markStationDemandMotion(): void {
   stationMoved = true
+  stationFloor = shownFloor()
 }
 
 function floorGesture(): boolean {
@@ -127,6 +135,12 @@ export function blockSettledFloorInvalidate(): boolean {
   if (delivering) return false
   if (typeof window === 'undefined') return false
   if (window.__twinView !== 'floor') return false
+  // 换层：室内已经是另一层了，上一层的停稳不算数。
+  // 不放行的话新一层挂上之后没有帧，画面停在上一层，要等鼠标动一下才出来。
+  if (shownFloor() !== stationFloor) {
+    stationMoved = false
+    return false
+  }
   if (floorGesture()) return false
   if (window.__twinStationExplode?.animating === true) return false
   if (held() || tail || queued.size > 0 || wake !== 0) return false
@@ -213,4 +227,5 @@ export function resetDemandFrame(): void {
   holds.fit = 0
   delivering = false
   stationMoved = false
+  stationFloor = null
 }

@@ -351,20 +351,23 @@ export function southEntranceFrames(layout = southEntranceLayout()): BufferGeome
 /** Panel joints are clipped to the stone faces. They stop at jambs, the sill and the lintel. */
 export function southEntrancePanelJoints(layout = southEntranceLayout()): BufferGeometry {
   const parts: PlaneGeometry[] = []
-  const { pierWest, pierEast, midSouthZ, canopyTopY, soffitY, midTopY, window } = layout
-  const joint = 0.024
+  const { pierWest, pierEast, midSouthZ, canopyTopY, soffitY, midTopY, canopyWestX, canopyEastX, canopySouthZ, window } = layout
+  const joint = 0.034
   function panelField(x0: number, x1: number, y0: number, y1: number, z: number) {
     const width = x1 - x0
     const height = y1 - y0
+    if (width <= 0.1 || height <= 0.1) return
     const cols = Math.max(1, Math.round(width / 1.55))
     for (let i = 1; i < cols; i++) {
-      parts.push(new PlaneGeometry(joint, height).translate(x0 + width * i / cols, y0 + height / 2, z + 0.012))
+      parts.push(new PlaneGeometry(joint, height).translate(x0 + width * i / cols, y0 + height / 2, z + 0.016))
     }
     for (let y = Math.ceil((y0 + 0.03) / 1.15) * 1.15; y < y1 - 0.03; y += 1.15) {
-      parts.push(new PlaneGeometry(width, joint).translate(x0 + width / 2, y, z + 0.012))
+      parts.push(new PlaneGeometry(width, joint).translate(x0 + width / 2, y, z + 0.016))
     }
   }
   for (const pier of [pierWest, pierEast]) panelField(pier.x0, pier.x1, 0, soffitY, pier.z1)
+  // Photo 17: crisp vertical stone fascia joints along the front edge of the thick overhanging canopy.
+  panelField(canopyWestX + 0.06, canopyEastX - 0.06, soffitY + 0.02, canopyTopY - 0.02, canopySouthZ)
   panelField(pierWest.x0, window.x0, canopyTopY, midTopY, midSouthZ)
   panelField(window.x1, pierEast.x1, canopyTopY, midTopY, midSouthZ)
   panelField(window.x0, window.x1, window.y1, midTopY, midSouthZ)

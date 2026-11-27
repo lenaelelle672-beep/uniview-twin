@@ -11,7 +11,7 @@ import { workstationPosition } from './workstationPosition'
  * 工位镜头大约 9m、FOV 42°，0.08m 大约 10 像素，桌面轮廓清楚。
  */
 export const DESK_OUTLINE_COLOR = '#3df0ff'
-export const DESK_OUTLINE_THICKNESS = 0.08
+export const DESK_OUTLINE_THICKNESS = 0.034
 
 /**
  * 承载 mesh 放到相机不画的层。

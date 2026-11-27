@@ -2,8 +2,13 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { EXPLODE_DURATION_S, explodeProgress, resetExplodeMotion, resetStationExplodeMotion, stepExplodeMotion, stepStationExplodeMotion } from './explode'
 import {
+  STATION_BADGE_LIFT_M,
+  STATION_CHAIR_PULLBACK_M,
   STATION_DYNAMIC_DRAW,
   STATION_EXPLODE_GAP_M,
+  STATION_FLOOR_MAX_SPREAD_M,
+  STATION_MONITOR_LIFT_M,
+  STATION_WALL_CUT_SCALE,
   applyMemberProgress,
   applyStationProgress,
   bakeStationPairs,
@@ -151,6 +156,116 @@ describe('工位层', () => {
     expect(members[0]?.matrix.elements[14]).toBeCloseTo(baked.pairs[0]?.explode.elements[14] ?? 0, 5)
     expect(members[0]?.matrixAutoUpdate).toBe(false)
     expect(members[1]?.matrixWorldNeedsUpdate).toBe(true)
+  })
+
+  it('整层多工位时双排工位岛整体移动不撕裂、水平跨度收在楼板包络内，且椅后退、屏幕与圆标竖直分层', () => {
+    resetStationExplodeMotion()
+    // 模拟 6 组背靠背双排工位岛（每岛两排相距 0.7m，岛与岛相距 3.6m），共 12 张工位
+    const islandXs = [-18, -14.4, -10.8, 0, 10.8, 18]
+    const deskRests: Mat4[] = []
+    const chairRests: Mat4[] = []
+    const monitorRests: Mat4[] = []
+    islandXs.forEach((baseX) => {
+      // 西向桌（朝 -X，rotY = +π/2）与东向背靠背桌（朝 +X，rotY = -π/2）
+      deskRests.push(identityAt(baseX, 0, 0, Math.PI / 2), identityAt(baseX + 0.7, 0, 0, -Math.PI / 2))
+      chairRests.push(identityAt(baseX, 0, 0, Math.PI / 2), identityAt(baseX + 0.7, 0, 0, -Math.PI / 2))
+      monitorRests.push(identityAt(baseX, 0, 0, Math.PI / 2), identityAt(baseX + 0.7, 0, 0, -Math.PI / 2))
+    })
+
+    const desks = sinkFrom(deskRests)
+    const chairs = sinkFrom(chairRests)
+    const monitors = sinkFrom(monitorRests)
+    const walls = sinkFrom([identityAt(0, 0, -5), identityAt(4, 0, 5)])
+    const badges = sinkFrom([identityAt(-18, 1.88, 0)])
+    const badgeNode = {
+      name: 'DeviceBadges',
+      ...badges,
+      isInstancedMesh: true,
+      userData: {
+        badgePoseOwned: true,
+        badgeFloorId: 'F12',
+        badgeRests: [{ x: -18, y: 1.88, z: 0 }],
+      },
+    }
+    const scene: StationNode = {
+      getObjectByName(name: string) {
+        if (name === 'WorkstationDesks') return { name, ...desks, isInstancedMesh: true }
+        if (name === 'WorkstationChairs') return { name, ...chairs, isInstancedMesh: true }
+        if (name === 'WorkstationMonitors') return { name, ...monitors, isInstancedMesh: true }
+        if (name === 'FloorWalls') return { name, ...walls, isInstancedMesh: true }
+        if (name === 'DeviceBadges') return badgeNode
+        return undefined
+      },
+    }
+
+    const drive = createStationDrive()
+    driveStation(drive, scene, true, 'floor', 1)
+    const done = driveStation(drive, scene, true, 'floor', 1 + EXPLODE_DURATION_S)
+    expect(done.progress).toBe(1)
+    expect(drive.frame?.tiered).toBe(true)
+    expect(drive.frame?.keys).toHaveLength(islandXs.length)
+
+    // 1. 同一双排工位岛的两张桌子平移增量相同（不从中间撕裂）
+    const d0 = (desks.array[12] ?? 0) - (-18)
+    const d1 = (desks.array[16 + 12] ?? 0) - (-17.3)
+    expect(d0).toBeCloseTo(d1, 5)
+
+    // 2. 最外侧工位水平偏移不超过总包络上限的一半（绝不飞出 ±20m 穿墙）
+    expect(Math.abs(d0)).toBeLessThanOrEqual(STATION_FLOOR_MAX_SPREAD_M / 2 + 1e-5)
+
+    // 3. 办公椅在岛位移基础上沿各自局部 +Z 朝向后退 STATION_CHAIR_PULLBACK_M
+    const c0ShiftX = (chairs.array[12] ?? 0) - (-18)
+    const c1ShiftX = (chairs.array[16 + 12] ?? 0) - (-17.3)
+    expect(c0ShiftX - d0).toBeCloseTo(STATION_CHAIR_PULLBACK_M, 5)
+    expect(c1ShiftX - d1).toBeCloseTo(-STATION_CHAIR_PULLBACK_M, 5)
+
+    // 4. 显示器竖直抬升 STATION_MONITOR_LIFT_M，设备圆标抬升 STATION_BADGE_LIFT_M，内墙平滑降为沙盘腰线墙
+    expect(monitors.array[13]).toBeCloseTo(STATION_MONITOR_LIFT_M, 5)
+    expect(badges.array[13]).toBeCloseTo(1.88 + STATION_BADGE_LIFT_M, 5)
+    expect(walls.array[5]).toBeCloseTo(STATION_WALL_CUT_SCALE, 5)
+
+    // 5. 收拢后精确回到 rest
+    const closed = driveStation(drive, scene, false, 'floor', 2)
+    expect(closed.progress).toBe(0)
+    expect(desks.array[12]).toBeCloseTo(-18, 6)
+    expect(chairs.array[12]).toBeCloseTo(-18, 6)
+    expect(monitors.array[13]).toBeCloseTo(0, 6)
+    expect(badges.array[13]).toBeCloseTo(1.88, 6)
+    expect(walls.array[5]).toBeCloseTo(1, 6)
+    resetStationExplodeMotion()
+  })
+
+  it('异步进层首拍工位未挂出时不锁死 captured，切换楼层工位数变化时自动重捕新楼层', () => {
+    resetStationExplodeMotion()
+    const drive = createStationDrive()
+    const emptyScene: StationNode = { getObjectByName: () => undefined }
+
+    // 第 1 拍：已进入单层并点开爆炸，但图纸异步加载尚未挂出 WorkstationDesks
+    const tick1 = driveStation(drive, emptyScene, true, 'floor', 1)
+    expect(tick1.active).toBe(true)
+    expect(drive.captured).toBe(false)
+
+    // 第 2 拍：F12 的 2 张工位挂出，立即成功捕获并推进位移
+    const desksF12 = sinkFrom([identityAt(0, 0, 0), identityAt(0, 0, 2.2)])
+    const sceneF12: StationNode = {
+      getObjectByName: (name) => (name === 'WorkstationDesks' ? { name, ...desksF12, isInstancedMesh: true } : undefined),
+    }
+    const tick2 = driveStation(drive, sceneF12, true, 'floor', 1 + EXPLODE_DURATION_S)
+    expect(drive.captured).toBe(true)
+    expect(tick2.progress).toBe(1)
+    expect(desksF12.array[16 + 14]).toBeGreaterThan(2.2)
+
+    // 切换到工位数不同的新楼层（3 张工位）：自动清空旧层缓存并重新捕获全部 3 张工位
+    const desksF7 = sinkFrom([identityAt(0, 0, 0), identityAt(0, 0, 2.2), identityAt(0, 0, 4.4)])
+    const sceneF7: StationNode = {
+      getObjectByName: (name) => (name === 'WorkstationDesks' ? { name, ...desksF7, isInstancedMesh: true } : undefined),
+    }
+    driveStation(drive, sceneF7, true, 'floor', 3)
+    const doneF7 = driveStation(drive, sceneF7, true, 'floor', 3 + EXPLODE_DURATION_S)
+    expect(doneF7.progress).toBe(1)
+    expect(doneF7.count).toBe(3)
+    expect(desksF7.array[32 + 14]).toBeGreaterThan(4.4)
+    resetStationExplodeMotion()
   })
 })
 

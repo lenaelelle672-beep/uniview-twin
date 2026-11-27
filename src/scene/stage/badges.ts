@@ -17,8 +17,8 @@ export const STATUS_GLYPH: Record<DeviceStatus, StatusGlyph> = {
   offline: { shape: 'cross', color: '#8d96a3', index: 3 },
 }
 
-export const BADGE_Y = 1.88
-export const BADGE_SIZE = 0.96
+export const BADGE_Y = 1.56
+export const BADGE_SIZE = 0.28
 
 export interface DeviceBadge {
   deskId: string

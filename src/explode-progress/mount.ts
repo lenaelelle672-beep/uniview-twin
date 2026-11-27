@@ -177,6 +177,9 @@ export function mountExplodeProgress(): void {
     }
     useTwinStore.getState().setExplodeProgress(value)
     kick()
+    // 总览炸开后进层，store 里的进度已经是 1。再写 1 不会触发订阅，
+    // 跟随闩却刚从 false 变 true，这里补画一次，滑杆不停在「工位 0%」。
+    paint()
   }
   ensureHost()
   window.addEventListener('keydown', onKey, true)

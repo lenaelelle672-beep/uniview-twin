@@ -32,7 +32,11 @@ class ConeGeometry extends BufferGeometry {
 
 export const CAMERA_CONE_COLOR = '#35c2ff'
 export const CAMERA_CONE_SELECTED_COLOR = '#9ee6ff'
-export const CAMERA_CONE_OPACITY = 0.3
+/**
+ * 没选中的锥只留一层淡影，不盖住工位。选中的那只照旧亮。
+ * 均衡档在合成器的线性缓冲里叠，亮蓝叠在灰地面上比这个数看着重得多，再加上正反两面各叠一次。
+ */
+export const CAMERA_CONE_OPACITY = 0.05
 export const CAMERA_CONE_SELECTED_OPACITY = 0.5
 
 /**

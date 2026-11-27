@@ -1,7 +1,10 @@
+import { resetStationExplodeMotion } from '../scene/explode'
 import { badgeExplodeDelta, syncFloorBadgeLifts } from '../scene/badgeExplodePose'
 import { floorExplodeAnimating, syncExplodeInstancePick } from '../scene/pick/explodePick'
 import {
+  STATION_BADGE_LIFT_M,
   STATION_EXPLODE_GAP_M,
+  STATION_WALL_CUT_SCALE,
   applyMemberProgress,
   applyStationProgress,
   bakeStationPairs,
@@ -17,10 +20,19 @@ import {
   type MatrixHandle,
   type MemberSink,
   type StationPair,
+  type StationPartRole,
 } from '../scene/stationExplode'
 
 /** 只动这几份已经在场景里的实例。不新建网格。 */
-export const STATION_MESH_NAMES = ['WorkstationDesks', 'WorkstationChairs', 'WorkstationMonitors', 'DeviceBadges'] as const
+export const STATION_MESH_NAMES = [
+  'WorkstationDesks',
+  'WorkstationChairs',
+  'WorkstationMonitors',
+  'OfficeDesks',
+  'DeviceBadges',
+] as const
+const WALL_CUT_MESH_NAMES = ['FloorWalls', 'FloorGlass', 'FloorColumns'] as const
+const COLUMN_CUT_SCALE = 0.44
 
 /** 房间标签合批。成员矩阵和工位共用同一套层。 */
 export const STATION_LABEL_NAME = 'RoomLabelBatchedText'
@@ -64,14 +76,23 @@ interface MeshHold {
   dynamic: boolean
 }
 
+interface WallHold {
+  name: string
+  rests: Mat4[]
+  dynamic: boolean
+}
+
 export interface StationDrive {
   posed: boolean
   captured: boolean
   /** 停住之后已经按 written 写过一批。进度不变时不再每帧 setMatrixAt。 */
   settled: boolean
   written: number
+  floorId: string
+  deskCount: number
   frame: LevelFrame | null
   meshes: MeshHold[]
+  walls: WallHold[]
   members: StationPair[] | null
 }
 
@@ -85,7 +106,18 @@ export interface StationStats {
 }
 
 export function createStationDrive(): StationDrive {
-  return { posed: false, captured: false, settled: false, written: Number.NaN, frame: null, meshes: [], members: null }
+  return {
+    posed: false,
+    captured: false,
+    settled: false,
+    written: Number.NaN,
+    floorId: '',
+    deskCount: 0,
+    frame: null,
+    meshes: [],
+    walls: [],
+    members: null,
+  }
 }
 
 function matrixReader(elements: number[]): MatrixReader {
@@ -177,6 +209,7 @@ function asSink(node: StationNode): { count: number; setMatrixAt: (index: number
 
 function capture(drive: StationDrive, scene: StationNode | null | undefined): void {
   drive.meshes = []
+  drive.walls = []
   drive.members = null
   drive.frame = null
   if (!scene?.getObjectByName) return
@@ -206,13 +239,30 @@ function capture(drive: StationDrive, scene: StationNode | null | undefined): vo
   for (const node of found) {
     const { rests, ids } = readInstances(node)
     if (rests.length === 0) continue
-    const baked = bakeStationPairs(rests, frame)
+    const role: StationPartRole =
+      node.name === 'WorkstationChairs'
+        ? 'chair'
+        : node.name === 'WorkstationMonitors'
+          ? 'monitor'
+          : 'desk'
+    const baked = bakeStationPairs(rests, frame, role)
     drive.meshes.push({ name: node.name ?? '', pairs: baked.pairs, ids, dynamic: false })
     const sink = asSink(node)
     if (sink) markStationDynamic(sink)
   }
   if (members.length > 0) {
     drive.members = bakeStationPairs(readMembers(members), frame).pairs
+  }
+  if (frame.tiered) {
+    for (const wallName of WALL_CUT_MESH_NAMES) {
+      const wallNode = scene.getObjectByName(wallName)
+      if (!wallNode || !wallNode.isInstancedMesh) continue
+      const { rests } = readInstances(wallNode)
+      if (rests.length === 0) continue
+      drive.walls.push({ name: wallName, rests, dynamic: false })
+      const sink = asSink(wallNode)
+      if (sink) markStationDynamic(sink)
+    }
   }
 }
 
@@ -230,7 +280,7 @@ const poseHandle = matrixHandle(pose.elements)
 const deltaScratch = { x: 0, y: 0, z: 0 }
 
 /** 圆标已记下 rest。一批 setMatrixAt，needsUpdate 只打一次。 */
-function writeOwnedBadges(scene: StationNode, frame: LevelFrame | null): { count: number; needsUpdate: number } {
+function writeOwnedBadges(scene: StationNode, frame: LevelFrame | null, progress: number): { count: number; needsUpdate: number } {
   const node = scene.getObjectByName?.('DeviceBadges')
   const rests = node?.userData?.badgeRests
   if (!node?.userData?.badgePoseOwned || !rests || rests.length === 0) return { count: 0, needsUpdate: 0 }
@@ -241,13 +291,14 @@ function writeOwnedBadges(scene: StationNode, frame: LevelFrame | null): { count
     node.userData.badgeDynamic = true
   }
   const floorId = node.userData.badgeFloorId || activeFloorId()
+  const canopyLift = frame?.tiered ? STATION_BADGE_LIFT_M * Math.max(0, Math.min(1, progress)) : 0
   const count = Math.min(sink.count, rests.length)
   for (let index = 0; index < count; index += 1) {
     const rest = rests[index]
     if (!rest) continue
     badgeExplodeDelta(floorId, rest.x, rest.z, false, frame, deltaScratch)
     pose.elements[12] = rest.x + deltaScratch.x
-    pose.elements[13] = rest.y + deltaScratch.y
+    pose.elements[13] = rest.y + deltaScratch.y + canopyLift
     pose.elements[14] = rest.z + deltaScratch.z
     sink.setMatrixAt(index, poseHandle)
   }
@@ -311,10 +362,38 @@ function write(drive: StationDrive, scene: StationNode, progress: number): { cou
       for (const member of members) member.matrixAutoUpdate = true
     }
   }
-  const badges = writeOwnedBadges(scene, drive.frame)
+  const badges = writeOwnedBadges(scene, drive.frame, progress)
   count += badges.count
   needsUpdate += badges.needsUpdate
   count += writeOwnedLabels(scene, drive.frame)
+  if (drive.walls.length > 0) {
+    const t = progress <= 0 ? 0 : progress >= 1 ? 1 : progress
+    for (const wall of drive.walls) {
+      const targetScale = wall.name === 'FloorColumns' ? COLUMN_CUT_SCALE : STATION_WALL_CUT_SCALE
+      const scaleY = 1 - (1 - targetScale) * t
+      const node = scene.getObjectByName?.(wall.name)
+      const sink = node ? asSink(node) : null
+      if (!node || !sink) continue
+      if (!wall.dynamic) {
+        markStationDynamic(sink)
+        wall.dynamic = true
+      }
+      const wallCount = Math.min(sink.count, wall.rests.length)
+      for (let i = 0; i < wallCount; i += 1) {
+        const src = wall.rests[i]
+        if (!src) continue
+        for (let k = 0; k < 16; k += 1) pose.elements[k] = src.elements[k] ?? 0
+        pose.elements[4] = (src.elements[4] ?? 0) * scaleY
+        pose.elements[5] = (src.elements[5] ?? 1) * scaleY
+        pose.elements[6] = (src.elements[6] ?? 0) * scaleY
+        sink.setMatrixAt(i, poseHandle)
+      }
+      if (wallCount > 0 && sink.instanceMatrix) {
+        sink.instanceMatrix.needsUpdate = true
+        needsUpdate += 1
+      }
+    }
+  }
   return { count, needsUpdate }
 }
 
@@ -332,25 +411,56 @@ export function driveStation(
   now: number,
 ): StationStats {
   const active = exploded && view === 'floor'
+  const liveFloor = activeFloorId()
+  const deskNode = scene?.getObjectByName?.('WorkstationDesks')
+  const liveDeskCount = deskNode ? readInstances(deskNode).rests.length : 0
+
+  // 切换楼层（如 F12 → F7）或异步图纸工位刚挂出时，清空旧层烘焙缓存并从 0 重新展开新楼层工位
+  const floorSwitched = liveFloor !== '' && drive.floorId !== '' && liveFloor !== drive.floorId
+  const desksRemounted =
+    drive.captured && liveDeskCount > 0 && drive.deskCount > 0 && liveDeskCount !== drive.deskCount
+  if (floorSwitched || desksRemounted) {
+    drive.captured = false
+    drive.settled = false
+    drive.posed = false
+    drive.written = Number.NaN
+    drive.meshes = []
+    drive.walls = []
+    drive.members = null
+    drive.frame = null
+    if (active && !(globalThis as { __es?: boolean }).__es) {
+      resetStationExplodeMotion()
+    }
+  }
+  if (liveFloor !== '') drive.floorId = liveFloor
+
   const tick = stationTick(drive.posed, drive.captured, drive.settled, exploded, view, now, drive.written)
-  if (tick.capture) capture(drive, scene)
+  if (tick.capture) {
+    capture(drive, scene)
+    drive.deskCount = liveDeskCount
+  }
+  const hasPayload = drive.meshes.length > 0 || (drive.members != null && drive.members.length > 0)
   let count = 0
   let needsUpdate = 0
   if (tick.write && scene) {
     const written = write(drive, scene, tick.motion.progress)
     count = written.count
     needsUpdate = written.needsUpdate
-  } else if (drive.meshes.length > 0 || (drive.members && drive.members.length > 0)) {
+  } else if (hasPayload) {
     count = drive.meshes.reduce((sum, hold) => sum + hold.pairs.length, 0) + (drive.members?.length ?? 0)
   }
   drive.posed = tick.posed
-  drive.captured = tick.captured
-  drive.settled = tick.settled
-  drive.written = tick.written
+  // 异步进层首拍若 WorkstationDesks 尚未挂载（hasPayload=false），保持 captured=false 以便下一拍挂出即捕获
+  drive.captured = scene != null && tick.captured && !hasPayload ? false : tick.captured
+  drive.settled = drive.captured ? tick.settled : false
+  drive.written = drive.captured ? tick.written : Number.NaN
   if (!tick.captured) {
     drive.meshes = []
+    drive.walls = []
     drive.members = null
     drive.frame = null
+    drive.deskCount = 0
+    if (view !== 'floor') drive.floorId = ''
   }
   publishStationPose(drive.frame)
   // 矩阵写完再刷新包围球。动画中 allowBuild 为假，不补、也不重建局部 BVH。

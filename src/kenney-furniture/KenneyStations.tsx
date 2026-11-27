@@ -93,6 +93,8 @@ function bakeParts(root: Object3D, footprint: Footprint, offsetZ: number, yaw: n
 function readSeedMatrices(scene: { getObjectByName: (name: string) => unknown }): Matrix4[] {
   const found = scene.getObjectByName('WorkstationDesks')
   if (!isHost(found)) return []
+  // 全层高精办公总成已挂载时不再叠放 4 套卡通低模种子，避免与精密钢木工位穿模重影
+  if ((found as { material?: { name?: string } }).material?.name === 'F12DeskFinish') return []
   found.updateWorldMatrix(true, false)
   const count = kenneySeedCount(found.count)
   const local = new Matrix4()

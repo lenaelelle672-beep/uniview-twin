@@ -10,6 +10,20 @@ import { EXPLODE_DURATION_S, resetStationExplodeMotion, stepStationExplodeMotion
 export const STATION_LEVEL_BAND_M = 0.6
 export const STATION_EXPLODE_GAP_M = 1.6
 
+/** 双排背靠背工位岛中心距约 0.7~1.2m（≤2 个量化带），合并为同一岛避免从中间撕裂。 */
+export const STATION_ISLAND_MERGE_BANDS = 2
+/** 整层工位岛水平呼吸总跨度上限（米），确保两侧最外排工位绝不穿出幕墙与楼板。 */
+export const STATION_FLOOR_MAX_SPREAD_M = 2.6
+/** 真实楼层多工位拆解时：办公椅沿自身局部 +Z 朝向后退、显示器竖直微抬、设备圆标悬浮。 */
+export const STATION_CHAIR_PULLBACK_M = 0.38
+export const STATION_MONITOR_LIFT_M = 0.36
+export const STATION_BADGE_LIFT_M = 0.44
+/** 工位爆炸时室内隔墙与玻璃隔断降为沙盘腰线墙的比例（2.55m → 约 0.87m），消除斜向遮挡。 */
+export const STATION_WALL_CUT_SCALE = 0.34
+export const STATION_TIERED_MIN_COUNT = 8
+
+export type StationPartRole = 'desk' | 'chair' | 'monitor'
+
 /** WebGL DYNAMIC_DRAW。不从 three 再引一份常量，避免晚加载分包拷进渲染器。 */
 export const STATION_DYNAMIC_DRAW = 35048
 
@@ -27,6 +41,8 @@ export interface LevelFrame {
   radial: boolean
   originX: number
   originZ: number
+  /** 整层多工位模式（≥8 工位）：启用双排岛聚类、包络限幅与椅/屏/圆标三维构件级拆解。 */
+  tiered?: boolean
 }
 
 export interface StationPair {
@@ -97,6 +113,29 @@ export function chooseLevelAxis(points: Array<{ x: number; z: number }>, band: n
   return maxZ - minZ > maxX - minX ? 'z' : 'x'
 }
 
+/** 合并间距 ≤ maxBandStep 的相邻量化键，使背靠背双排工位岛保持整体移动。 */
+function coalesceIslandKeys(sorted: number[], maxBandStep: number): number[] {
+  if (sorted.length <= 1) return sorted
+  const islands: number[] = []
+  let groupSum = sorted[0]!
+  let groupCount = 1
+  let prev = sorted[0]!
+  for (let i = 1; i < sorted.length; i += 1) {
+    const cur = sorted[i]!
+    if (cur - prev <= maxBandStep) {
+      groupSum += cur
+      groupCount += 1
+    } else {
+      islands.push(Math.round(groupSum / groupCount))
+      groupSum = cur
+      groupCount = 1
+    }
+    prev = cur
+  }
+  islands.push(Math.round(groupSum / groupCount))
+  return islands
+}
+
 export function levelFrame(points: Array<{ x: number; z: number }>, band = STATION_LEVEL_BAND_M, gap = STATION_EXPLODE_GAP_M): LevelFrame {
   let originX = 0
   let originZ = 0
@@ -114,15 +153,22 @@ export function levelFrame(points: Array<{ x: number; z: number }>, band = STATI
     const value = axis === 'z' ? point.z : point.x
     keys.add(Math.round(value / band))
   }
-  const sorted = [...keys].sort((a, b) => a - b)
+  const rawSorted = [...keys].sort((a, b) => a - b)
+  const tiered = points.length >= STATION_TIERED_MIN_COUNT
+  const sorted = tiered ? coalesceIslandKeys(rawSorted, STATION_ISLAND_MERGE_BANDS) : rawSorted
+  const resolvedGap =
+    tiered && sorted.length > 1
+      ? Math.min(gap, STATION_FLOOR_MAX_SPREAD_M / (sorted.length - 1))
+      : gap
   return {
     axis,
     band,
-    gap,
+    gap: resolvedGap,
     keys: sorted,
     radial: sorted.length <= 1,
     originX,
     originZ,
+    tiered,
   }
 }
 
@@ -158,16 +204,42 @@ export function stationDelta(frame: LevelFrame, x: number, z: number): { x: numb
   return frame.axis === 'x' ? { x: shift, y: 0, z: 0 } : { x: 0, y: 0, z: shift }
 }
 
-export function bakeStationPairs(rests: Mat4[], frame?: LevelFrame): { frame: LevelFrame; pairs: StationPair[] } {
+/** 提取实例局部 +Z 轴在世界水平面上的单位朝向，用于座椅沿坐姿方向自然滑出。 */
+function localPlusZHorizontal(rest: Mat4): { x: number; z: number } {
+  const zx = rest.elements[8] ?? 0
+  const zz = rest.elements[10] ?? 1
+  const len = Math.hypot(zx, zz)
+  if (len < 1e-6) return { x: 0, z: 1 }
+  return { x: zx / len, z: zz / len }
+}
+
+export function bakeStationPairs(
+  rests: Mat4[],
+  frame?: LevelFrame,
+  role: StationPartRole = 'desk',
+): { frame: LevelFrame; pairs: StationPair[] } {
   const points = rests.map(translationOf)
   const resolved = frame ?? levelFrame(points)
+  const tiered = resolved.tiered === true
   const pairs = rests.map((rest) => {
     const t = translationOf(rest)
     const delta = stationDelta(resolved, t.x, t.z)
+    let subX = 0
+    let subY = 0
+    let subZ = 0
+    if (tiered) {
+      if (role === 'chair') {
+        const back = localPlusZHorizontal(rest)
+        subX = back.x * STATION_CHAIR_PULLBACK_M
+        subZ = back.z * STATION_CHAIR_PULLBACK_M
+      } else if (role === 'monitor') {
+        subY = STATION_MONITOR_LIFT_M
+      }
+    }
     const explode = copyMatrix(rest)
-    explode.elements[12] = t.x + delta.x
-    explode.elements[13] = t.y + delta.y
-    explode.elements[14] = t.z + delta.z
+    explode.elements[12] = t.x + delta.x + subX
+    explode.elements[13] = t.y + delta.y + subY
+    explode.elements[14] = t.z + delta.z + subZ
     return { rest: copyMatrix(rest), explode }
   })
   return { frame: resolved, pairs }

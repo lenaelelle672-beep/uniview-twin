@@ -112,6 +112,14 @@ describe('T134 裙房檐口、屋顶绿化和下沉庭院', () => {
     }
     const path = asMesh(treads)
     const obstacles = [asMesh(plants), asMesh(curb)]
+    // The continuous planted edge sits above B1, across from both stair aisles.
+    for (const degrees of [-82, -64, -45, -19, -2]) {
+      const angle = degrees * Math.PI / 180
+      const radius = PLAZA_OUTER_M + 0.16
+      ray.set(new Vector3(cx + radius * Math.cos(angle), 2, cz + radius * Math.sin(angle)), new Vector3(0, -1, 0))
+      expect(ray.intersectObject(obstacles[1])[0]?.point.y).toBeCloseTo(curbBox.maxY)
+      expect(ray.intersectObject(obstacles[0])[0]?.point.y).toBeGreaterThan(curbBox.maxY + 0.2)
+    }
     for (const [start, stop] of COURT_STAIR_SECTORS) {
       const angle = (start + stop) / 2 * Math.PI / 180
       const heights: number[] = []

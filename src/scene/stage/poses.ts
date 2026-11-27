@@ -10,9 +10,9 @@ export function obliqueOverviewSeed(
   const alongZ = size.x >= size.z
   return {
     position: [
-      center.x + (alongZ ? 0 : span),
-      center.y + span * 0.62,
-      center.z + (alongZ ? span : 0),
+      center.x + (alongZ ? -span * 0.30 : span * 0.92),
+      center.y + span * 0.52,
+      center.z + (alongZ ? span * 0.92 : -span * 0.30),
     ],
     target: [center.x, center.y, center.z],
   }

@@ -11,6 +11,8 @@ import { workstationPosition } from './workstationPosition'
 const FLASH_MS = 3000
 const BASE = new Color('#ffffff')
 const HOT = new Color('#ff6a00')
+// 桌子是带顶点色的整套总成，整张刷成橙色会盖掉桌面、屏风和主机的层次。只往橙色偏这么多。
+const TINT_PEAK = 0.34
 
 export function DeskFlash({ floorId }: { floorId: string }) {
   const focusedDeskId = useTwinStore((state) => state.focusedDeskId)
@@ -104,7 +106,7 @@ export function DeskFlash({ floorId }: { floorId: string }) {
       restoreTint(tinted.current, tintedIndex.current)
     }
     const pulse = 0.35 + 0.65 * Math.abs(Math.sin(elapsed * 5))
-    mesh.setColorAt(deskIndex, BASE.clone().lerp(HOT, pulse))
+    mesh.setColorAt(deskIndex, BASE.clone().lerp(HOT, pulse * TINT_PEAK))
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
     tinted.current = mesh
     tintedIndex.current = deskIndex
@@ -123,7 +125,8 @@ export function DeskFlash({ floorId }: { floorId: string }) {
       rotation={[-Math.PI / 2, 0, 0]}
       renderOrder={ALARM_MARKER_ORDER}
     >
-      <ringGeometry args={[0.95, 1.28, 40]} />
+      {/* 细线环：0.33 m 宽的实心环会盖住半张桌子和邻座的椅子。 */}
+      <ringGeometry args={[1.08, 1.135, 72]} />
       <meshBasicMaterial color="#ff8a00" transparent opacity={1} depthTest={false} depthWrite={false} toneMapped={false} />
     </mesh>
   )
