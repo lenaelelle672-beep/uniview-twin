@@ -8,6 +8,15 @@
 
 export type Ring = Array<[number, number]>
 
+/** Outward is to the right of a counterclockwise XZ ring, even inside a recess. */
+export function ringWinding(ring: Ring): 1 | -1 {
+  const area = ring.reduce((sum, [x, z], i) => {
+    const [nextX, nextZ] = ring[(i + 1) % ring.length]
+    return sum + x * nextZ - z * nextX
+  }, 0)
+  return area >= 0 ? 1 : -1
+}
+
 /** T143：在 T141 3.2 m × z=-2 凹槽上再加宽到 6 m、加深到 z=-12。两翼南缘仍在 z=17.1003。 */
 export const TOWER_SEAM_WEST_X = -21.6806
 export const TOWER_SEAM_EAST_X = -15.6806

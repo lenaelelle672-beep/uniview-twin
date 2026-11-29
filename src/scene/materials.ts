@@ -1,5 +1,6 @@
 import { Color, DoubleSide, FrontSide, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, type Material } from 'three'
 import { towerRow } from '../data/levels'
+import { TOWER_SEAM_BACK_Z, TOWER_SEAM_EAST_X, TOWER_SEAM_SOUTH_Z, TOWER_SEAM_WEST_X } from './shell/rings'
 
 export type SurfaceMode = 'day' | 'night' | 'model'
 
@@ -82,7 +83,11 @@ export function createCurtainMaterial(): MeshPhysicalMaterial {
            gl_FragColor.rgb *= 1.0 - coated * 0.28;
          }
        }
-       gl_FragColor.rgb = mix(gl_FragColor.rgb, uGrid, line * uLine);`,
+       gl_FragColor.rgb = mix(gl_FragColor.rgb, uGrid, line * uLine);
+       // Glass inside the tower slot sees less sky the deeper it sits. Runs after the detail pass.
+       if (uDayGlass > 0.5 && vTwinPos.x > ${(TOWER_SEAM_WEST_X - 0.2).toFixed(1)} && vTwinPos.x < ${(TOWER_SEAM_EAST_X + 0.2).toFixed(1)} && vTwinPos.z > ${(TOWER_SEAM_BACK_Z - 0.5).toFixed(1)} && vTwinPos.z < ${(TOWER_SEAM_SOUTH_Z - 0.1).toFixed(1)}) {
+         gl_FragColor.rgb *= mix(0.42, 0.16, clamp((${TOWER_SEAM_SOUTH_Z.toFixed(1)} - vTwinPos.z) / 5.0, 0.0, 1.0));
+       }`,
     )
   }
   material.customProgramCacheKey = () => GRID_KEY

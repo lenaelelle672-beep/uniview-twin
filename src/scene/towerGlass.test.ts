@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { DoubleSide, FrontSide, Vector3 } from 'three'
 import { curtainMaterial } from './materials'
 import { createTowerGlass } from './towerGlass'
+import { pointInRing } from '../floors/parsePlan'
+import { TOWER_OUTLINE_OVERVIEW } from './shell/rings'
 
 function faceNormal(geometry: ReturnType<typeof createTowerGlass>, triangle: number) {
   const index = geometry.getIndex()
@@ -16,17 +18,19 @@ function faceNormal(geometry: ReturnType<typeof createTowerGlass>, triangle: num
 }
 
 describe('塔楼幕墙绕序', () => {
-  it('东西南北四面绕序朝外，幕墙材质保持正面', () => {
-    const geometry = createTowerGlass(0, 6)
+  it.each([false, true])('外墙与两侧槽壁的正面均朝向室外（反转轮廓 %s）', reversed => {
+    const ring = reversed ? [...TOWER_OUTLINE_OVERVIEW].reverse() : TOWER_OUTLINE_OVERVIEW
+    const geometry = createTowerGlass(0, 6, ring)
     const index = geometry.getIndex()
     expect(index).not.toBeNull()
     if (!index) return
     let outwardHits = 0
     for (let triangle = 0; triangle < index.count; triangle += 3) {
       const { midpoint, normal } = faceNormal(geometry, triangle)
-      const fromCenter = new Vector3(midpoint.x, 0, midpoint.z)
-      if (fromCenter.length() < 8) continue
-      expect(normal.dot(fromCenter.normalize())).toBeGreaterThan(0)
+      const outside = midpoint.clone().addScaledVector(normal, 0.2)
+      const inside = midpoint.clone().addScaledVector(normal, -0.2)
+      expect(pointInRing(outside.x, outside.z, ring)).toBe(false)
+      expect(pointInRing(inside.x, inside.z, ring)).toBe(true)
       outwardHits += 1
     }
     expect(outwardHits).toBeGreaterThan(8)

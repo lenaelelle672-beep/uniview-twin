@@ -213,7 +213,7 @@ export function outset(points: Array<[number, number]>, amount: number, from: [n
 export function finsAlong(
   points: Array<[number, number]>,
   spacing: number,
-  outwardFrom: [number, number],
+  outwardFrom: [number, number] | 1 | -1,
   stickOut: number,
 ): FinPoint[] {
   const fins: FinPoint[] = []
@@ -231,7 +231,9 @@ export function finsAlong(
     let nz = -tx
     const mx = (a[0] + b[0]) / 2
     const mz = (a[1] + b[1]) / 2
-    if (nx * (mx - outwardFrom[0]) + nz * (mz - outwardFrom[1]) < 0) {
+    // A split closed ring keeps its winding; open rows use a reference point.
+    const side = typeof outwardFrom === 'number' ? outwardFrom : nx * (mx - outwardFrom[0]) + nz * (mz - outwardFrom[1])
+    if (side < 0) {
       nx = -nx
       nz = -nz
     }

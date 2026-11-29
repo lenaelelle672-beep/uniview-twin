@@ -6,10 +6,11 @@ import { finsAlong, type FinPoint } from '../../scene/massing'
 import { listFloorSpecs } from '../../data/floors'
 import { readExplodeMotion } from '../../scene/explode'
 import { eaveMaterial, finMaterial, jointMaterial } from '../../scene/materials'
-import { TOWER_OUTLINE_OVERVIEW } from '../../scene/shell/rings'
+import { ringWinding, TOWER_OUTLINE_OVERVIEW } from '../../scene/shell/rings'
 import { isFloorCurtainOpen, isFloorShellHidden } from '../../scene/stage/cut'
 import { useTwinStore } from '../../store/store'
 import {
+  isTowerSeamDeepFin,
   splitTowerFinLoops,
   TOWER_WEST_FIN_DEPTH_M,
   TOWER_WEST_FIN_SPACING_M,
@@ -31,18 +32,8 @@ export function towerFinLoop(): Array<[number, number]> {
   return [...TOWER_OUTLINE_OVERVIEW, TOWER_OUTLINE_OVERVIEW[0]]
 }
 
-/** 塔楼轮廓形心，给 FinRow 判断外侧法线。 */
-export function towerFocus(): [number, number] {
-  const ring = TOWER_OUTLINE_OVERVIEW
-  const n = ring.length
-  return [
-    ring.reduce((sum, [x]) => sum + x, 0) / n,
-    ring.reduce((sum, [, z]) => sum + z, 0) / n,
-  ]
-}
-
 const TOWER_FIN_POINTS = towerFinLoop()
-const TOWER_FIN_FOCUS = towerFocus()
+const TOWER_FIN_WINDING = ringWinding(TOWER_OUTLINE_OVERVIEW)
 const TOWER_FIN_SPLIT = splitTowerFinLoops(TOWER_FIN_POINTS)
 
 // The two exposed end walls are separated by a recessed glass slot.
@@ -53,10 +44,12 @@ const westEnds = [
 ]
 
 function onWestSideWall(fin: FinPoint) {
-  return !westEnds.some(({ start, end }) =>
+  return !isTowerSeamDeepFin(fin) && !westEnds.some(({ start, end }) =>
     Math.abs(fin.x - (start[0] - TOWER_WEST_FIN_DEPTH_M * 0.45)) < 0.001 &&
     fin.z >= Math.min(start[1], end[1]) && fin.z <= Math.max(start[1], end[1]))
 }
+
+const outsideSeam = (fin: FinPoint) => !isTowerSeamDeepFin(fin)
 
 // Normalized to one storey so the shared frames follow each floor through cutaway and explode.
 function makeWestFrames(lower: boolean, transom: boolean) {
@@ -130,7 +123,7 @@ function TowerFinBatch({
   castShadow?: boolean
 }) {
   const fins = useMemo(() => {
-    const row = loops.flatMap((points) => finsAlong(points, spacing, TOWER_FIN_FOCUS, depth * 0.45))
+    const row = loops.flatMap((points) => finsAlong(points, spacing, TOWER_FIN_WINDING, depth * 0.45))
     return include ? row.filter(include) : row
   }, [depth, include, loops, spacing])
   const ref = useRef<InstancedMesh>(null)
@@ -190,6 +183,7 @@ function TowerFinRows({ levels }: { levels: readonly FinLevel[] }) {
         depth={REST_FIN_DEPTH_M}
         thickness={REST_FIN_THICKNESS_M}
         material={jointMaterial}
+        include={outsideSeam}
         castShadow={false}
       />
     </>

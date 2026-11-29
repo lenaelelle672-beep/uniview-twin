@@ -3,14 +3,16 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 import { CURTAIN_CACHE_KEYS } from '../box-projected-env/plan'
-import { TOWER_FIN_SPACING_M, TOWER_WEST_FIN_SPACING_M, towerFinLoop, towerFocus } from '../components/scene/TowerFins'
+import { TOWER_FIN_SPACING_M, TOWER_WEST_FIN_SPACING_M, towerFinLoop } from '../components/scene/TowerFins'
 import {
+  isTowerSeamDeepFin,
   isTowerWestWingX,
+  TOWER_SEAM_FIN_MOUTH_M,
   splitTowerFinLoops,
   TOWER_WEST_FIN_DEPTH_M,
   TOWER_WEST_FIN_THICKNESS_M,
 } from './towerWestFins'
-import { TOWER_SEAM_EAST_X, TOWER_SEAM_WEST_X } from './shell/rings'
+import { ringWinding, TOWER_SEAM_EAST_X, TOWER_SEAM_WEST_X } from './shell/rings'
 import { finsAlong } from './massing'
 import { applySurfaceMode, curtainMaterial } from './materials'
 
@@ -43,19 +45,41 @@ describe('T135 塔楼 FinRow 与幕墙格线', () => {
     const split = splitTowerFinLoops(loop)
     expect(split.west.length).toBeGreaterThan(0)
     expect(split.rest.length).toBeGreaterThan(0)
-    const westFins = split.west.flatMap((points) => finsAlong(points, TOWER_WEST_FIN_SPACING_M, towerFocus(), 0.42 * 0.45))
-    const restFins = split.rest.flatMap((points) => finsAlong(points, TOWER_FIN_SPACING_M, towerFocus(), 0.42 * 0.45))
+    const westFins = split.west.flatMap((points) => finsAlong(points, TOWER_WEST_FIN_SPACING_M, ringWinding(loop), 0.42 * 0.45))
+    const restFins = split.rest.flatMap((points) => finsAlong(points, TOWER_FIN_SPACING_M, ringWinding(loop), 0.42 * 0.45))
+    const innerRow = westFins.filter(fin => Math.abs(fin.x - TOWER_SEAM_WEST_X) < 0.25 && fin.z > 0 && fin.z < 15)
+    expect(innerRow.length).toBeGreaterThan(12)
+    expect(innerRow.every(fin => fin.x > TOWER_SEAM_WEST_X)).toBe(true)
     expect(restFins.length).toBeGreaterThan(40)
     expect(westFins.length).toBeGreaterThan(restFins.length * 0.4)
     expect(westFins.length + restFins.length).toBeGreaterThan(120)
     expect(westFins.length + restFins.length).toBeLessThan(400)
   })
 
+  it('竖缝只在缝口一跨内排肋，槽内和北立面同段不受影响', () => {
+    const loop = towerFinLoop()
+    const split = splitTowerFinLoops(loop)
+    const fins = [
+      ...split.west.flatMap((points) => finsAlong(points, TOWER_WEST_FIN_SPACING_M, ringWinding(loop), 0.2)),
+      ...split.rest.flatMap((points) => finsAlong(points, TOWER_FIN_SPACING_M, ringWinding(loop), 0.15)),
+    ]
+    const inSlot = fins.filter(fin => fin.x > TOWER_SEAM_WEST_X - 0.5 && fin.x < TOWER_SEAM_EAST_X + 0.5 && fin.z > -12.5 && fin.z < 17.1)
+    const kept = inSlot.filter(fin => !isTowerSeamDeepFin(fin))
+    expect(inSlot.length).toBeGreaterThan(40)
+    expect(kept.length).toBeGreaterThan(0)
+    expect(kept.every(fin => fin.z >= 17.1003 - TOWER_SEAM_FIN_MOUTH_M)).toBe(true)
+    const north = fins.filter(fin => fin.x > TOWER_SEAM_WEST_X && fin.x < TOWER_SEAM_EAST_X && fin.z < -14)
+    expect(north.length).toBeGreaterThan(0)
+    expect(north.some(isTowerSeamDeepFin)).toBe(false)
+    const mount = read('../components/scene/TowerFins.tsx')
+    expect(mount).toMatch(/include=\{outsideSeam\}/)
+  })
+
   it('塔楼 FinRow 在懒载模块里挂到每层外壳，打开幕墙或隐藏楼层时卸掉', () => {
     const mount = read('../components/scene/TowerFins.tsx')
     // 塔楼合批写在晚挂模块自己的 TowerFinBatch 里。首屏包里的 Fins.tsx 不为塔楼加参数。
     expect(mount).not.toMatch(/from '\.\/Fins'/)
-    expect(mount).toMatch(/finsAlong\(points, spacing, TOWER_FIN_FOCUS/)
+    expect(mount).toMatch(/finsAlong\(points, spacing, TOWER_FIN_WINDING/)
     expect(mount).toMatch(/<instancedMesh/)
     expect(mount).toMatch(/spacing=\{TOWER_FIN_SPACING_M\}/)
     expect(mount).toMatch(/hidden \|\| opened/)
@@ -147,7 +171,7 @@ describe('T135 塔楼 FinRow 与幕墙格线', () => {
     expect(materials).toMatch(/export const finMaterial[\s\S]*color: '#c5cad3'/)
     const seam = read('./towerSeam.ts')
     expect(seam).toMatch(/TOWER_SEAM_LINER_INSET_M = 0\.2/)
-    expect(seam).toMatch(/TOWER_SEAM_LINER_MOUTH_M = 1\.2/)
+    expect(seam).toMatch(/TOWER_SEAM_BACKING_THICKNESS_M = 0\.2/)
   })
 
 })

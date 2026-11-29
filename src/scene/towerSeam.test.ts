@@ -12,7 +12,7 @@ import {
 } from './shell/rings'
 import {
   TOWER_SEAM_LINER_INSET_M,
-  TOWER_SEAM_LINER_MOUTH_M,
+  TOWER_SEAM_BACKING_THICKNESS_M,
   towerSeamLinerTransform,
 } from './towerSeam'
 
@@ -47,7 +47,8 @@ describe('T143 西南竖缝再加深', () => {
     expect(cy).toBeCloseTo(12, 5)
     const south = cz + d / 2
     const north = cz - d / 2
-    expect(south).toBeCloseTo(TOWER_SEAM_SOUTH_Z - TOWER_SEAM_LINER_MOUTH_M, 5)
+    expect(d).toBeCloseTo(TOWER_SEAM_BACKING_THICKNESS_M, 5)
+    expect(south).toBeLessThan(TOWER_SEAM_BACK_Z + 0.5)
     expect(north).toBeCloseTo(TOWER_SEAM_BACK_Z + TOWER_SEAM_LINER_INSET_M, 5)
     expect(south).toBeLessThan(TOWER_SEAM_SOUTH_Z)
     expect(cx - w / 2).toBeGreaterThan(TOWER_SEAM_WEST_X)

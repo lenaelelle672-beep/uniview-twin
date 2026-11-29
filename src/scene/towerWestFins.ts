@@ -1,10 +1,18 @@
-import { TOWER_SEAM_WEST_X } from './shell/rings'
+import { TOWER_SEAM_BACK_Z, TOWER_SEAM_EAST_X, TOWER_SEAM_SOUTH_Z, TOWER_SEAM_WEST_X } from './shell/rings'
 
 /** T146：只加密西翼。须明显密于南翼现用的 1.4 m，且不要改共享 finMaterial。 */
 export const TOWER_WEST_FIN_SPACING_M = 0.58
 /** 西翼用盒子肋，略加深，才能在总览 / p2f003 读出密肋，不改共享 finMaterial。 */
 export const TOWER_WEST_FIN_DEPTH_M = 0.52
 export const TOWER_WEST_FIN_THICKNESS_M = 0.11
+
+/** 图 09、10 的竖缝只在缝口读出亮边，往里是暗槽。缝口一跨以内的槽壁才排肋。 */
+export const TOWER_SEAM_FIN_MOUTH_M = 1.5
+
+export function isTowerSeamDeepFin(fin: { x: number; z: number }): boolean {
+  return fin.x > TOWER_SEAM_WEST_X - 1 && fin.x < TOWER_SEAM_EAST_X + 1 &&
+    fin.z > TOWER_SEAM_BACK_Z - 1 && fin.z < TOWER_SEAM_SOUTH_Z - TOWER_SEAM_FIN_MOUTH_M
+}
 
 /** 西翼在竖缝西墙及以西（含西墙本身）。 */
 export function isTowerWestWingX(x: number): boolean {
