@@ -28,6 +28,20 @@ function expectString(source: Record<string, unknown>, key: string, path: string
   return value
 }
 
+/**
+ * 可选文本：缺省、空串、纯空白都不透传，旧快照与 Mock 因此保持原样。
+ * 显式 null 拒绝——孪生把 null 当成非法，而不是「没有这个字段」。
+ */
+function optionalText(source: Record<string, unknown>, key: string, path: string): string | undefined {
+  if (!Object.prototype.hasOwnProperty.call(source, key)) return undefined
+  const value = source[key]
+  if (value === undefined) return undefined
+  if (typeof value !== 'string') fail(`${path}.${key}`, '必须是非空字符串')
+  const text = value.trim()
+  if (text.length === 0) return undefined
+  return text
+}
+
 function expectNumber(source: Record<string, unknown>, key: string, path: string): number {
   const value = source[key]
   if (typeof value !== 'number' || !Number.isFinite(value)) fail(`${path}.${key}`, '必须是有限数字')
@@ -87,12 +101,15 @@ export function validateTwinData(raw: unknown): TwinData {
     const indexNo = expectNumber(record, 'index', path)
     if (!Number.isInteger(indexNo) || indexNo < 1) fail(`${path}.index`, '必须是从 1 开始的整数')
     // D034：工位坐标可选。带了 x/y/z 也不读取、不校验，摆放只走 workstationPosition。
-    return {
+    const desk: Desk = {
       id,
       floorId,
       index: indexNo,
       zone: expectEnum(record.zone, ZONES, `${path}.zone`),
     }
+    const code = optionalText(record, 'code', path)
+    if (code) desk.code = code
+    return desk
   })
 
   const deviceIds = new Set<string>()
@@ -115,6 +132,12 @@ export function validateTwinData(raw: unknown): TwinData {
       if (!deskIds.has(deskId)) fail(`${path}.deskId`, `引用了不存在的工位 ${deskId}`)
       device.deskId = deskId
     }
+    const typeName = optionalText(record, 'typeName', path)
+    const name = optionalText(record, 'name', path)
+    const assetNo = optionalText(record, 'assetNo', path)
+    if (typeName) device.typeName = typeName
+    if (name) device.name = name
+    if (assetNo) device.assetNo = assetNo
     return device
   })
 
@@ -125,12 +148,15 @@ export function validateTwinData(raw: unknown): TwinData {
     const deskId = expectString(record, 'deskId', path)
     if (!floorIds.has(floorId)) fail(`${path}.floorId`, `引用了不存在的楼层 ${floorId}`)
     if (!deskIds.has(deskId)) fail(`${path}.deskId`, `引用了不存在的工位 ${deskId}`)
-    return {
+    const person: Person = {
       id: expectString(record, 'id', path),
       deskId,
       floorId,
       name: expectString(record, 'name', path),
     }
+    const employeeNo = optionalText(record, 'employeeNo', path)
+    if (employeeNo) person.employeeNo = employeeNo
+    return person
   })
 
   const alarms: Alarm[] = alarmRows.map((row, index) => {

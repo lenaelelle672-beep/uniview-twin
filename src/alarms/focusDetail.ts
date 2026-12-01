@@ -12,6 +12,10 @@ export interface FocusDeskInfo {
   id: string
   zoneLabel: string
   personName: string
+  /** 官方工位编码。没有时不带，展示回退到 id。 */
+  code?: string
+  /** 使用人工号。没有工号时不带，面板不显示。 */
+  employeeNo?: string
 }
 
 export interface FocusDeviceInfo {
@@ -47,11 +51,15 @@ export function buildFocusDetail(
 }
 
 function toDeskInfo(data: Pick<TwinData, 'people'>, desk: Desk): FocusDeskInfo {
-  const names = data.people.filter((person) => person.deskId === desk.id).map((person) => person.name)
+  const seated = data.people.filter((person) => person.deskId === desk.id)
+  const employeeNos = seated.map((person) => person.employeeNo?.trim()).filter((value): value is string => Boolean(value))
+  const code = desk.code?.trim()
   return {
     id: desk.id,
     zoneLabel: ZONE_LABEL[desk.zone],
-    personName: names.length > 0 ? names.join('、') : '—',
+    personName: seated.length > 0 ? seated.map((person) => person.name).join('、') : '—',
+    ...(code ? { code } : {}),
+    ...(employeeNos.length > 0 ? { employeeNo: employeeNos.join('、') } : {}),
   }
 }
 
@@ -59,7 +67,7 @@ function toDeviceInfo(data: Pick<TwinData, 'alarms'>, device: Device): FocusDevi
   const alarm = data.alarms.find((item) => item.deviceId === device.id)
   return {
     id: device.id,
-    typeLabel: deviceTypeLabel(device.type),
+    typeLabel: deviceTypeLabel(device.type, device.typeName),
     status: device.status,
     statusLabel: statusLabel(device.status),
     time: formatAlarmTime(stableEpochMs(device.id)),

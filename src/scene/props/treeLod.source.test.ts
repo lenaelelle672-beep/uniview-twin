@@ -35,7 +35,9 @@ describe('T073 Detailed 只扩到已有 lo 的树', () => {
     expect(live).toMatch(/TREE_LOD_DISTANCES/)
     expect(live).toMatch(/TREE_LOD_HYSTERESIS/)
     expect(live).not.toMatch(/street-lamp|roof-sign|east-grille|FogExp2|balancedFx|geometry\.ts|InstancedProp|siteGeometry/)
-    expect(plan).toMatch(/LOD_SKIP_NO_LO = \['\/models\/street-lamp\.glb', '\/models\/roof-sign\.glb'\]/)
+    expect(plan).toMatch(
+      /LOD_SKIP_NO_LO = \[`\$\{import\.meta\.env\.BASE_URL\}models\/street-lamp\.glb`, `\$\{import\.meta\.env\.BASE_URL\}models\/roof-sign\.glb`\]/,
+    )
     expect(plan).not.toMatch(/from 'three'|@react-three/)
   })
 

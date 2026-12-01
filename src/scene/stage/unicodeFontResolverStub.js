@@ -8,7 +8,7 @@ export default function unicodeFontResolverClientFactory() {
     clearCache: function clearCache() {},
     getFontsForString: function getFontsForString(text) {
       return Promise.resolve({
-        fontUrls: ['/fonts/NotoSansSC-Regular-subset.woff'],
+        fontUrls: ['__TWIN_BASE__fonts/NotoSansSC-Regular-subset.woff'],
         chars: new Uint8Array(text.length),
       })
     },

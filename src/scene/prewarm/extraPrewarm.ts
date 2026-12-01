@@ -5,10 +5,10 @@ import { installMeshopt } from '../meshopt'
 import { compileObjects } from './compileGroup'
 
 const PEOPLE_URLS = [
-  '/models/people/man-in-suit.glb',
-  '/models/people/woman-casual.glb',
-  '/models/people/man-in-suit-lod1.glb',
-  '/models/people/woman-casual-lod1.glb',
+  `${import.meta.env.BASE_URL}models/people/man-in-suit.glb`,
+  `${import.meta.env.BASE_URL}models/people/woman-casual.glb`,
+  `${import.meta.env.BASE_URL}models/people/man-in-suit-lod1.glb`,
+  `${import.meta.env.BASE_URL}models/people/woman-casual-lod1.glb`,
 ]
 
 function syncText(text: { sync: (cb: () => void) => void }): Promise<void> {

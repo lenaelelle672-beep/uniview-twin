@@ -6,7 +6,7 @@
  * 速度大于 0 时若要看见飘动就得连续要帧，demand 会被撑住。
  */
 
-export const LOCAL_CLOUD_TEXTURE = '/textures/clouds/cloud.png'
+export const LOCAL_CLOUD_TEXTURE = `${import.meta.env.BASE_URL}textures/clouds/cloud.png`
 
 export const OVERVIEW_CLOUD_SPEED = 0
 

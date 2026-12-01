@@ -3,6 +3,8 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 import { discoverGridBindings, type GridBindings } from '../src/grid/bindings'
+import { twinBaseDefine } from './twinBaseDefine'
+import { resolveTwinBase } from './twinBaseDefine'
 
 /**
  * 哈希定稿前把 dock 里的 T134 接线摘掉。
@@ -80,7 +82,10 @@ function exportMap(indexCode: string): Map<string, string> {
 /** 复用入口包里 InstancedProp 已经打进去的 GLTFLoader / installMeshopt，避免晚载分包再打一份超 80k。 */
 function discoverCourtLoaders(indexCode: string): CourtLoaders {
   const exportedByLocal = exportMap(indexCode)
-  const urlDecl = indexCode.match(/([A-Za-z_$][\w$]*)=["']\/models\/street-tree-lo\.glb["']/)
+  const treeBase = (resolveTwinBase()).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const urlDecl = indexCode.match(
+    new RegExp(`([A-Za-z_$][\\w$]*)=["']${treeBase}models\\/street-tree-lo\\.glb["']`),
+  )
   if (!urlDecl) throw new Error('T142：入口包没有 street-tree-lo')
   const preload = indexCode.match(
     new RegExp(`([A-Za-z_$][\\w$]*)\\.preload\\(([A-Za-z_$][\\w$]*),${urlDecl[1]},([A-Za-z_$][\\w$]*)\\)`),
@@ -187,6 +192,7 @@ async function bundleEntry(entry: string, externalLive: boolean, names: GridBind
     absWorkingDir: ROOT,
     entryPoints: [entry],
     bundle: true,
+    define: twinBaseDefine,
     format: 'esm',
     platform: 'browser',
     target: 'es2022',

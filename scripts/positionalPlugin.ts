@@ -2,6 +2,7 @@ import { build as esbuild, type Plugin as EsbuildPlugin } from 'esbuild'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 import { discoverGridBindings, type GridBindings } from '../src/grid/bindings'
+import { twinBaseDefine } from './twinBaseDefine'
 
 /**
  * T108：哈希定稿前把 dock 里的空间音接线摘掉。
@@ -197,6 +198,7 @@ export function positionalAfterHash(): Plugin {
         absWorkingDir: ROOT,
         entryPoints: [MOUNT_ENTRY],
         bundle: true,
+        define: twinBaseDefine,
         format: 'esm',
         platform: 'browser',
         target: 'es2022',

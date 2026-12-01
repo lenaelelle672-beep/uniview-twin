@@ -8,6 +8,8 @@ export interface AlarmListRow {
   id: string
   floorId: string
   deskId: string | null
+  /** 官方工位编码（如 12-54）。展示用；聚焦仍传 CAD deskId。 */
+  deskCode?: string | null
   deviceId: string
   deviceType: Device['type']
   status: DeviceStatus
@@ -52,8 +54,8 @@ export function floorInRange(floorId: string, range: AlarmFloorRange | null): bo
   return level >= bounds.lo && level <= bounds.hi
 }
 
-export function deskCell(row: Pick<AlarmListRow, 'deskId'>): string {
-  return row.deskId ?? '—'
+export function deskCell(row: Pick<AlarmListRow, 'deskId' | 'deskCode'>): string {
+  return row.deskCode ?? row.deskId ?? '—'
 }
 
 export function deviceCell(row: Pick<AlarmListRow, 'deviceType' | 'deviceId'>): string {
@@ -64,8 +66,15 @@ export function statusCell(row: Pick<AlarmListRow, 'status'>): string {
   return statusLabel(row.status)
 }
 
-export function buildExceptionRows(data: Pick<TwinData, 'devices' | 'alarms'>): AlarmListRow[] {
+export function buildExceptionRows(
+  data: Pick<TwinData, 'devices' | 'alarms'> & Partial<Pick<TwinData, 'desks'>>,
+): AlarmListRow[] {
   const alarmByDevice = new Map<string, Alarm>()
+  // 官方编码来自快照 desks[]；旧载荷没有 desks 时退回 CAD 号。
+  const codeByDeskId = new Map<string, string>()
+  for (const desk of data.desks ?? []) {
+    if (desk.code) codeByDeskId.set(desk.id, desk.code)
+  }
   for (const alarm of data.alarms) {
     if (!alarmByDevice.has(alarm.deviceId)) alarmByDevice.set(alarm.deviceId, alarm)
   }
@@ -78,6 +87,7 @@ export function buildExceptionRows(data: Pick<TwinData, 'devices' | 'alarms'>): 
       id: alarm?.id ?? device.id,
       floorId: device.floorId,
       deskId: device.deskId ?? null,
+      deskCode: device.deskId ? (codeByDeskId.get(device.deskId) ?? null) : null,
       deviceId: device.id,
       deviceType: device.type,
       status: device.status,

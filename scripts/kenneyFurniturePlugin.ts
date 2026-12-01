@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 import { discoverGridBindings, type GridBindings } from '../src/grid/bindings'
 import { lookupThreeExports } from './segmentsPlugin'
+import { twinBaseDefine } from './twinBaseDefine'
+import { resolveTwinBase } from './twinBaseDefine'
 
 /**
  * 哈希定稿前把 dock 里的 Kenney 接线摘掉。
@@ -386,6 +388,7 @@ async function bundleEntry(
     absWorkingDir: ROOT,
     entryPoints: [entry],
     bundle: true,
+    define: twinBaseDefine,
     format: 'esm',
     platform: 'browser',
     target: 'es2022',
@@ -484,7 +487,11 @@ export function kenneyFurnitureAfterHash(): Plugin {
       if (/GLTFLoader|useGLTF\(|three\/examples/.test(mount)) {
         this.error('T102：开关分包把 GLTFLoader 打进去了')
       }
-      if (!live.includes('/models/kenney/desk.glb') || !live.includes('/models/kenney/chairDesk.glb')) {
+      const modelBase = resolveTwinBase()
+      if (
+        !live.includes(`${modelBase}models/kenney/desk.glb`) ||
+        !live.includes(`${modelBase}models/kenney/chairDesk.glb`)
+      ) {
         this.error('T102：桌椅分包里没有本地 GLB')
       }
       if (!live.includes('GLTFLoader')) {

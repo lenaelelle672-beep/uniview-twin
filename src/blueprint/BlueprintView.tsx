@@ -7,7 +7,7 @@ import { DEVICE_STATUSES } from '../types'
 import { STATUS_SHAPE } from '../scene/stage/status'
 import { useTwinStore } from '../store/store'
 import { referenceLayoutFloor } from '../floors/source'
-import { floorPlanGeometry, planDesks, type PlanBounds, type PlanDesk } from './plan'
+import { EMPTY_DESK_LABEL, deskStatusLabel, floorPlanGeometry, planDesks, type PlanBounds, type PlanDesk } from './plan'
 import { DeskLocator } from './DeskLocator'
 import { StatusMark } from './StatusMark'
 import './blueprint.css'
@@ -86,8 +86,11 @@ function FloorBlueprint({ selectedFloor }: { selectedFloor: string | null }) {
   const geometry = floorPlanGeometry(selectedFloor)
   const { bounds } = geometry
   const target = marks.find((mark) => mark.id === focusedDeskId)
-  const counts = { online: 0, idle: 0, alarm: 0, offline: 0 }
-  for (const mark of marks) counts[mark.status] += 1
+  const counts = { online: 0, idle: 0, alarm: 0, offline: 0, empty: 0 }
+  for (const mark of marks) {
+    if (mark.status === null) counts.empty += 1
+    else counts[mark.status] += 1
+  }
   const title = floor ? `${floor.id} · ${floor.name}` : `${spec.id} · ${spec.name}`
   const referenceFloor = referenceLayoutFloor(selectedFloor)
   const planLabel = referenceFloor
@@ -134,6 +137,7 @@ function FloorBlueprint({ selectedFloor }: { selectedFloor: string | null }) {
           data-status-idle={counts.idle}
           data-status-alarm={counts.alarm}
           data-status-offline={counts.offline}
+          data-status-empty={counts.empty}
         >
           {geometry.slab ? (
             <polygon
@@ -223,6 +227,14 @@ function FloorBlueprint({ selectedFloor }: { selectedFloor: string | null }) {
             </span>
           </li>
         ))}
+        <li data-legend="empty">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+            <StatusMark status={null} cx={8} cy={8} size={4} />
+          </svg>
+          <span>
+            {EMPTY_DESK_LABEL} {counts.empty}
+          </span>
+        </li>
       </ul>
     </div>
   )
@@ -237,8 +249,8 @@ const DeskButton = memo(function DeskButton({ mark, x, y, selected, selectDesk }
 }) {
   return (
     <g role="button" tabIndex={0} className="plan-desk" data-desk-id={mark.id}
-      data-status={mark.status} data-shape={STATUS_SHAPE[mark.status]}
-      aria-label={`${mark.id} ${statusLabel(mark.status)}`} aria-pressed={selected}
+      data-status={mark.status ?? 'empty'} data-shape={mark.status === null ? 'hollow' : STATUS_SHAPE[mark.status]}
+      aria-label={`${mark.code ?? mark.id} ${deskStatusLabel(mark.status)}`} aria-pressed={selected}
       onClick={() => selectDesk(mark.id)}
       onKeyDown={(event) => {
         if (event.key !== 'Enter' && event.key !== ' ') return

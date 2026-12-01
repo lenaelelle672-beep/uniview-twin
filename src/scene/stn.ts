@@ -11,8 +11,8 @@ import { FLOOR_SHELL_AFTER_FIRST_MS } from './stage/prefetchLazyChunks'
  */
 const STONE = {
   material: stoneMaterial,
-  nor: '/textures/stone/large_sandstone_blocks_nor.webp',
-  rough: '/textures/stone/large_sandstone_blocks_rough.webp',
+  nor: `${import.meta.env.BASE_URL}textures/stone/large_sandstone_blocks_nor.webp`,
+  rough: `${import.meta.env.BASE_URL}textures/stone/large_sandstone_blocks_rough.webp`,
   repeat: 1 / STONE_TILE_M,
 } as const
 

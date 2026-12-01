@@ -7,8 +7,8 @@
 
 /** 与 LocalEnvironment 的 OUTDOOR_HDR_URL / NIGHT_HDR_URL 同一路径。 */
 export const BOX_ENV_HDR_URLS = [
-  '/hdr/kloofendal_48d_partly_cloudy_puresky_1k.hdr',
-  '/hdr/modern_buildings_night_1k.hdr',
+  `${import.meta.env.BASE_URL}hdr/kloofendal_48d_partly_cloudy_puresky_1k.hdr`,
+  `${import.meta.env.BASE_URL}hdr/modern_buildings_night_1k.hdr`,
 ] as const
 
 export type BoxEnvHdrUrl = (typeof BOX_ENV_HDR_URLS)[number]

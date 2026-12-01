@@ -277,7 +277,7 @@ function ensurePlan(floorId: string): Promise<void> {
   } catch {
     return Promise.resolve()
   }
-  const request = fetch(`/floors/${file}`)
+  const request = fetch(`${import.meta.env.BASE_URL}floors/${file}`)
     .then(async (response) => {
       if (!response.ok) return
       const raw: unknown = await response.json()

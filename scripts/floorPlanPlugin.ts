@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 import { discoverGridBindings, type GridBindings } from '../src/grid/bindings'
 import { lookupThreeExports } from './segmentsPlugin'
+import { twinBaseDefine } from './twinBaseDefine'
 
 /**
  * 哈希定稿前把 dock 里的平面图接线摘掉。
@@ -167,6 +168,7 @@ async function bundleEntry(
     absWorkingDir: ROOT,
     entryPoints: [entry],
     bundle: true,
+    define: twinBaseDefine,
     format: 'esm',
     platform: 'browser',
     target: 'es2022',
@@ -251,6 +253,7 @@ async function bundleSvg(names: GridBindings): Promise<string> {
     absWorkingDir: ROOT,
     entryPoints: [SVG_ENTRY],
     bundle: true,
+    define: twinBaseDefine,
     format: 'esm',
     platform: 'browser',
     target: 'es2022',

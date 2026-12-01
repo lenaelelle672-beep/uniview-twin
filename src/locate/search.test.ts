@@ -42,6 +42,51 @@ describe('工位搜索', () => {
     expect(searchWorkstations({ desks: desks.slice(0, 2), people: renamed }, 'abc')).toEqual([])
   })
 
+  it('按工号精确、前缀、包含排序，副标题带工号', () => {
+    const desks = ['F12-3', 'F12-2', 'F12-1'].map((id) => data.desks.find((desk) => desk.id === id)!)
+    const people = [
+      { ...data.people[0], name: '甲', deskId: desks[0].id, employeeNo: 'E1001' },
+      { ...data.people[0], name: '乙', deskId: desks[1].id, employeeNo: 'E100' },
+      { ...data.people[0], name: '丙', deskId: desks[2].id, employeeNo: 'XE1001Y' },
+    ]
+
+    const hits = searchWorkstations({ desks, people }, 'E1001')
+    expect(hits.map((hit) => hit.deskId)).toEqual(['F12-3', 'F12-1'])
+    expect(hits[0]).toMatchObject({
+      title: 'E1001',
+      subtitle: 'F12-3 · 甲 · E1001',
+      personName: '甲',
+    })
+    expect(hits[1].subtitle).toBe('F12-1 · 丙 · XE1001Y')
+
+    const prefix = searchWorkstations({ desks, people }, 'E100')
+    expect(prefix.map((hit) => hit.deskId)).toEqual(['F12-2', 'F12-3', 'F12-1'])
+    expect(prefix[0].title).toBe('E100')
+  })
+
+  it('没有工号时副标题仍回到电脑 IP，不以分隔符结尾', () => {
+    const desk = data.desks.find((item) => item.id === 'F12-66')!
+    const person = { ...data.people.find((item) => item.deskId === 'F12-66')!, employeeNo: '' }
+    const hits = searchWorkstations({ desks: [desk], people: [person] }, person.name)
+    expect(hits).toHaveLength(1)
+    expect(hits[0].subtitle).toBe(`F12-66 · ${person.name} · 10.12.0.66`)
+    expect(hits[0].subtitle.endsWith('· ')).toBe(false)
+  })
+
+  it('按官方工位编码搜索，副标题用编码而不是 CAD 号', () => {
+    const desk = { ...data.desks.find((item) => item.id === 'F12-183')!, code: '12-54' }
+    const people = [{ ...data.people[0], name: '甲', deskId: desk.id, employeeNo: 'E2001' }]
+    const hits = searchWorkstations({ desks: [desk], people }, '12-54')
+    expect(hits).toHaveLength(1)
+    expect(hits[0]).toMatchObject({
+      deskId: 'F12-183',
+      floorId: 'F12',
+      personName: '甲',
+      title: '12-54',
+      subtitle: '12-54 · 甲 · E2001',
+    })
+  })
+
   it('非法工位号不能解析，合法编号能落到本层工位数', () => {
     expect(resolveWorkstationRef('F99-1')).toBeNull()
     expect(resolveWorkstationRef('F12-0')).toBeNull()

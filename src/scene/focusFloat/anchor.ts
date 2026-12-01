@@ -198,7 +198,7 @@ export interface FocusFloatLine {
 export function focusFloatLines(detail: FocusDetail): FocusFloatLine[] {
   const lines: FocusFloatLine[] = []
   if (detail.desk) {
-    lines.push({ role: 'desk', text: `${detail.desk.id} · ${detail.desk.zoneLabel}` })
+    lines.push({ role: 'desk', text: `${detail.desk.code ?? detail.desk.id} · ${detail.desk.zoneLabel}` })
     lines.push({ role: 'person', text: detail.desk.personName })
   }
   if (detail.device) {

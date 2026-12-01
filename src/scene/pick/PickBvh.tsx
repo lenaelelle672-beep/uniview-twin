@@ -91,6 +91,11 @@ function Reparent({ targets }: { targets: readonly Object3D[] }) {
   useLayoutEffect(() => {
     const bvhGroup = marker.current?.parent
     if (!bvhGroup) return
+    // StrictMode（dev）会模拟一次卸载：effect 清理已把本组从原父级摘掉，这里重跑时先接回去，
+    // 否则目标网格被挪进一个脱离场景的组——总览每 500ms 扫描就找不到外壳、卸掉再挂，塔楼幕墙一闪一闪。
+    // 生产构建没有模拟卸载，组始终在原父级下，这里不会触发。
+    const bvhHome = bvhGroup.userData.pickBvhHome as Object3D | undefined
+    if (!bvhGroup.parent && bvhHome) bvhHome.add(bvhGroup)
     const moved: Object3D[] = []
     for (const target of targets) {
       // 框选代理把 raycast 换成空函数，drei 只给仍是 Mesh.prototype.raycast 的网格建树。
@@ -129,7 +134,11 @@ export function PickBvh({ name, targets }: { name: string; targets: readonly Obj
   useLayoutEffect(() => {
     const group = groupRef.current
     const home = group?.parent ?? null
-    if (group && home) placed.current = { group, home }
+    if (group && home) {
+      placed.current = { group, home }
+      // 记在组上，Reparent 重跑 layout effect 时据此把被模拟卸载摘掉的组接回原父级。
+      group.userData.pickBvhHome = home
+    }
     return () => {
       const saved = placed.current
       if (!saved || saved.group.parent === saved.home) return

@@ -10,7 +10,7 @@ export async function loadFloorPlan(floorId: string): Promise<FloorPlan> {
   if (cached) return cached
   const inflight = pending.get(floorId)
   if (inflight) return inflight
-  const request = fetch(`/floors/${floorJsonFile(floorId)}`)
+  const request = fetch(`${import.meta.env.BASE_URL}floors/${floorJsonFile(floorId)}`)
     .then(async (response) => {
       if (!response.ok) throw new Error(`无法加载楼层图纸：${floorId}（HTTP ${response.status}）`)
       return (await response.json()) as unknown

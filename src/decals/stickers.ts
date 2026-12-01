@@ -14,10 +14,10 @@ export const STICKER_SLAB_M = 0.16
 export const WALL_GAP_M = 0.1
 export const MIN_WALL_M = 0.45
 export const MAX_WALL_M = 12
-export const ALERT_TEXTURE = '/textures/decals/alarm.png'
-export const DEMO_TEXTURE = '/textures/decals/demo.png'
+export const ALERT_TEXTURE = `${import.meta.env.BASE_URL}textures/decals/alarm.png`
+export const DEMO_TEXTURE = `${import.meta.env.BASE_URL}textures/decals/demo.png`
 
-const LOCAL_PREFIX = '/textures/decals/'
+const LOCAL_PREFIX = `${import.meta.env.BASE_URL}textures/decals/`
 
 export type ReceiverKind = 'mesh' | 'instanced' | 'batched' | 'missing'
 

@@ -38,6 +38,7 @@ import { gradientSkyAfterHash } from './scripts/gradientSkyPlugin'
 import { discardProxyAfterHash } from './scripts/discardProxyPlugin'
 import { screenSpaceAfterHash } from './scripts/screenSpacePlugin'
 import { resizeFitAfterHash } from './scripts/resizeFitPlugin'
+import { resolveTwinBase } from './scripts/twinBaseDefine'
 import { floorPlanAfterHash } from './scripts/floorPlanPlugin'
 import { sensorPointsAfterHash } from './scripts/sensorPointsPlugin'
 import { radialShadowAfterHash } from './scripts/radialShadowPlugin'
@@ -219,9 +220,24 @@ import { Euler, LineBasicMaterial, Line, OctahedronGeometry, TorusGeometry, Sphe
   }
 }
 
+/** 配置加载期会执行 stub 源码，不能写 import.meta.env；占位符在 transform 时换成 base。 */
+function rewriteTwinBasePlaceholder(): Plugin {
+  const base = resolveTwinBase()
+  return {
+    name: 'rewrite-twin-base-placeholder',
+    transform(code, id) {
+      if (!code.includes('__TWIN_BASE__')) return null
+      if (!id.includes('unicodeFontResolverStub')) return null
+      return { code: code.replaceAll('__TWIN_BASE__', base), map: null }
+    },
+  }
+}
+
 function stubTroikaUnicodeResolver(): Plugin {
+  // 打进产物的字体地址必须跟 vite base 走，不能写死站点根。
+  const fontUrl = `${resolveTwinBase()}fonts/NotoSansSC-Regular-subset.woff`
   const stub =
-    'function unicodeFontResolverClientFactory(){return{CodePointSet:function(){},clearCache:function(){},getFontsForString:function(text){return Promise.resolve({fontUrls:["/fonts/NotoSansSC-Regular-subset.woff"],chars:new Uint8Array(text.length)})}}}'
+    `function unicodeFontResolverClientFactory(){return{CodePointSet:function(){},clearCache:function(){},getFontsForString:function(text){return Promise.resolve({fontUrls:["${fontUrl}"],chars:new Uint8Array(text.length)})}}}`
   const factory = /function unicodeFontResolverClientFactory\(\)\{return function\(t\)\{/
   return {
     name: 'stub-troika-unicode-resolver',
@@ -320,7 +336,12 @@ function stripJsdelivr(): Plugin {
   }
 }
 
+const twinBase = resolveTwinBase()
+
 export default defineConfig({
+  // 默认同域子路径 /twin/。上游若仍部署在站点根，构建时设 TWIN_BASE_PATH=/。
+  // vitest 会把这里的 base 写进 import.meta.env.BASE_URL，测试断言仍是根路径，所以测试固定 '/'。
+  base: process.env.VITEST ? '/' : twinBase,
   plugins: [
     alarmCueAfterHash(),
     speechAfterHash(),
@@ -375,6 +396,7 @@ export default defineConfig({
     podiumCourtAfterHash(),
     isolateTransformControlsLeaves(),
     react(),
+    rewriteTwinBasePlaceholder(),
     stubTroikaUnicodeResolver(),
     redirectBvhThreeLeaves(),
     stripJsdelivr(),

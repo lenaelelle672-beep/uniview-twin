@@ -2,6 +2,7 @@ import { build as esbuild, type Plugin as EsbuildPlugin } from 'esbuild'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 import { discoverGridBindings } from '../src/grid/bindings'
+import { twinBaseDefine } from './twinBaseDefine'
 
 /**
  * T103：哈希定稿前把 dock 里的 SimReady 接线摘掉。
@@ -108,6 +109,7 @@ export function simreadyAfterHash(): Plugin {
         absWorkingDir: ROOT,
         entryPoints: [MOUNT_ENTRY],
         bundle: true,
+    define: twinBaseDefine,
         format: 'esm',
         platform: 'browser',
         target: 'es2022',

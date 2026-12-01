@@ -10,7 +10,7 @@ export interface RoomLabel {
   polygon?: Array<[number, number]> | null
 }
 
-export const ROOM_LABEL_FONT = '/fonts/NotoSansSC-Regular-subset.woff'
+export const ROOM_LABEL_FONT = `${import.meta.env.BASE_URL}fonts/NotoSansSC-Regular-subset.woff`
 /** D249：1366/1920 目标 16±1，1024 ≥15。替代 D221 的 14 px。 */
 export const LABEL_MIN_PX = 15
 export const LABEL_MAX_PX = 17

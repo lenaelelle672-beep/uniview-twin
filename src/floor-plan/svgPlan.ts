@@ -10,8 +10,8 @@
  */
 
 export const FLOOR_PLAN_SVG_BY_FLOOR = {
-  F1: '/floor-plan/F01.svg',
-  F01: '/floor-plan/F01.svg',
+  F1: `${import.meta.env.BASE_URL}floor-plan/F01.svg`,
+  F01: `${import.meta.env.BASE_URL}floor-plan/F01.svg`,
 } as const
 
 export type FloorPlanSvgSrc =

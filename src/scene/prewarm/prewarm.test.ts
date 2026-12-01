@@ -80,7 +80,7 @@ describe('T017 进层预热', () => {
     expect(idle).toMatch(/if \(!glyphsComplete\) return/)
     expect(idle).not.toMatch(/void run\(\)\.catch\(\(\) => \{[\s\S]*markDone/)
     const loadFloor = read('../../floors/loadFloor.ts')
-    expect(loadFloor).toMatch(/fetch\(`\/floors\/\$\{floorJsonFile/)
+    expect(loadFloor).toMatch(/fetch\(`\$\{import\.meta\.env\.BASE_URL\}floors\/\$\{floorJsonFile/)
     expect(loadFloor).not.toMatch(/glb|ktx2|meshopt|draco/i)
     const yieldSrc = read('./idleYield.ts')
     expect(yieldSrc).toMatch(/pointerdown/)

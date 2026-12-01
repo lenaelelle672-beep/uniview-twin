@@ -2,6 +2,7 @@ import { build as esbuild, type Plugin as EsbuildPlugin } from 'esbuild'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 import { discoverGridBindings } from '../src/grid/bindings'
+import { twinBaseDefine } from './twinBaseDefine'
 
 /**
  * 和 T059 同一手法：哈希定稿前把 dock 里的接线摘掉，
@@ -237,6 +238,7 @@ async function bundleEntry(entry: string, externalDecals: boolean, indexFile: st
     absWorkingDir: ROOT,
     entryPoints: [entry],
     bundle: true,
+    define: twinBaseDefine,
     format: 'esm',
     platform: 'browser',
     target: 'es2022',

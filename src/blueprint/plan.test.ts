@@ -7,7 +7,7 @@ import { b1SlabBounds, b1SlabOutline } from '../scene/stage/b1Plan'
 import { B1_CORE } from '../scene/stage/layout'
 import { STATUS_COLOR, STATUS_HEX, STATUS_SHAPE } from '../scene/stage/status'
 import { workstationPosition } from '../scene/stage/workstationPosition'
-import { COLUMN_SIZE_M, floorPlanGeometry, planDesks } from './plan'
+import { COLUMN_SIZE_M, deskStatusLabel, floorPlanGeometry, planDesks } from './plan'
 
 hydrateAllAboveGrade()
 
@@ -93,6 +93,21 @@ describe('蓝图平面', () => {
     for (const status of ['online', 'idle', 'alarm', 'offline'] as const) {
       expect(STATUS_COLOR[status].getHexString()).toBe(STATUS_HEX[status].slice(1))
     }
+  })
+
+  it('没有电脑设备的工位是空位，不算进离线', () => {
+    const data = createMockData()
+    const pc = data.devices.find((device) => device.type === 'pc' && device.floorId === 'F12')
+    if (!pc) throw new Error('mock 里应有 F12 的电脑')
+    const desks = planDesks('F12', data.desks, [pc])
+    const seated = desks.filter((desk) => desk.id === pc.deskId)
+    const empty = desks.filter((desk) => desk.id !== pc.deskId)
+    expect(seated).toHaveLength(1)
+    expect(seated[0]?.status).toBe(pc.status)
+    expect(empty.length).toBe(floorDeskCount('F12') - 1)
+    expect(empty.every((desk) => desk.status === null)).toBe(true)
+    expect(deskStatusLabel(null)).toBe('空位')
+    expect(deskStatusLabel('offline')).not.toBe('空位')
   })
 
   it('图纸尚未加载时 planDesks 不抛「楼层图纸尚未加载」，只跳过落点', () => {

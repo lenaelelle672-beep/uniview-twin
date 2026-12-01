@@ -13,7 +13,7 @@ import { installMeshopt } from '../../scene/meshopt'
 import { towerSeamMaterial } from '../../scene/towerSeam'
 import { extrudeUp } from '../../scene/extrude'
 
-const SIGN = '/models/roof-sign.glb'
+const SIGN = `${import.meta.env.BASE_URL}models/roof-sign.glb`
 
 const outline = TOWER_OUTLINE_OVERVIEW
 const northZ = outline[2][1]

@@ -80,7 +80,7 @@ export function segmentsWanted(layers: object | null | undefined, search = ''): 
 
 export function floorPlanUrl(floorId: string): string | null {
   if (!/^F(?:[1-9]|1\d|2[0-2])$/.test(floorId)) return null
-  return `/floors/F${floorId.slice(1).padStart(2, '0')}.json`
+  return `${import.meta.env.BASE_URL}floors/F${floorId.slice(1).padStart(2, '0')}.json`
 }
 
 export function segmentToggleTitle(state: { on: boolean; shown: number; dropped: number; limit: number }): string {

@@ -2,6 +2,8 @@ import { build as esbuild, type Plugin as EsbuildPlugin } from 'esbuild'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 import { discoverGridBindings, type GridBindings } from '../src/grid/bindings'
+import { twinBaseDefine } from './twinBaseDefine'
+import { resolveTwinBase } from './twinBaseDefine'
 
 /**
  * 哈希定稿前把 dock 里的接线摘掉。
@@ -193,6 +195,7 @@ async function bundleEntry(entry: string, externalLive: boolean, names: GridBind
     legalComments: 'none',
     write: false,
     jsx: 'automatic',
+    define: twinBaseDefine,
     plugins: [shimPlugin(names, three, externalLive)],
   })
   const file = built.outputFiles[0]
@@ -276,7 +279,11 @@ export function screenImageAfterHash(): Plugin {
       if (!live.includes('drei-Image') || !live.includes('requires a url or texture') || !live.includes('planeGeometry')) {
         this.error('T079：海报分包里没有 drei Image 或普通 plane')
       }
-      if (!live.includes('/textures/screens/desk.webp') || !live.includes('/textures/screens/camera.jpg')) {
+      const posterBase = resolveTwinBase()
+      if (
+        !live.includes(`${posterBase}textures/screens/desk.webp`) ||
+        !live.includes(`${posterBase}textures/screens/camera.jpg`)
+      ) {
         this.error('T079：海报分包里没有本地 jpg/webp')
       }
       const liveLeak = leaked(live, LEAKS)

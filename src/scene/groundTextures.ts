@@ -16,13 +16,13 @@ import { FLOOR_SHELL_AFTER_FIRST_MS } from './stage/prefetchLazyChunks'
  * 人行道 concrete_floor_painted 2 m。
  */
 const GROUND_SURFACES = {
-  grass: { material: grassMaterial, nor: '/textures/ground/grass_nor.webp', rough: '/textures/ground/grass_rough.webp', repeat: 1 / 15 },
-  road: { material: roadMaterial, nor: '/textures/ground/road_nor.webp', rough: '/textures/ground/road_rough.webp', repeat: 1 / 3 },
-  paving: { material: pavingMaterial, nor: '/textures/ground/paving_nor.webp', rough: '/textures/ground/paving_rough.webp', repeat: 1 / 1.8 },
+  grass: { material: grassMaterial, nor: `${import.meta.env.BASE_URL}textures/ground/grass_nor.webp`, rough: `${import.meta.env.BASE_URL}textures/ground/grass_rough.webp`, repeat: 1 / 15 },
+  road: { material: roadMaterial, nor: `${import.meta.env.BASE_URL}textures/ground/road_nor.webp`, rough: `${import.meta.env.BASE_URL}textures/ground/road_rough.webp`, repeat: 1 / 3 },
+  paving: { material: pavingMaterial, nor: `${import.meta.env.BASE_URL}textures/ground/paving_nor.webp`, rough: `${import.meta.env.BASE_URL}textures/ground/paving_rough.webp`, repeat: 1 / 1.8 },
   sidewalk: {
     material: sidewalkMaterial,
-    nor: '/textures/ground/sidewalk_nor.webp',
-    rough: '/textures/ground/sidewalk_rough.webp',
+    nor: `${import.meta.env.BASE_URL}textures/ground/sidewalk_nor.webp`,
+    rough: `${import.meta.env.BASE_URL}textures/ground/sidewalk_rough.webp`,
     repeat: 1 / 2,
   },
 } as const

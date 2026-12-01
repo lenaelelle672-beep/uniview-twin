@@ -37,7 +37,7 @@ export function FocusedAlarmDetail() {
         <dl className="detail-list">
           <div>
             <dt>工位号</dt>
-            <dd>{detail.desk.id}</dd>
+            <dd>{detail.desk.code ?? detail.desk.id}</dd>
           </div>
           <div>
             <dt>分区</dt>
@@ -47,6 +47,12 @@ export function FocusedAlarmDetail() {
             <dt>使用人</dt>
             <dd>{detail.desk.personName}</dd>
           </div>
+          {detail.desk.employeeNo && (
+            <div>
+              <dt>工号</dt>
+              <dd>{detail.desk.employeeNo}</dd>
+            </div>
+          )}
         </dl>
       ) : (
         <p className="panel-hint">该设备没有工位。</p>
@@ -93,7 +99,7 @@ function DeskDeviceList({ devices }: { devices: Device[] }) {
       {devices.map((device) => (
         <li key={device.id}>
           <span>
-            {deviceTypeLabel(device.type)} · {device.id}
+            {deviceTypeLabel(device.type, device.typeName)} · {device.assetNo ?? device.name ?? device.id}
           </span>
           <span>{statusLabel(device.status)}</span>
           <span>{ipOf(device) ?? '—'}</span>

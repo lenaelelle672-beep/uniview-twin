@@ -240,7 +240,7 @@ export function FloorMinimap() {
 
   return (
     <aside className="minimap" data-minimap-root data-minimap-floor={floorId} aria-label="楼层小地图">
-      <p className="minimap-title">{target ? `${title} · ${target.id}` : title}</p>
+      <p className="minimap-title">{target ? `${title} · ${target.code ?? target.id}` : title}</p>
       {failed && <p className="minimap-note">图纸没有加载</p>}
       {!failed && !geometry && <p className="minimap-note">正在加载图纸…</p>}
       {geometry && (

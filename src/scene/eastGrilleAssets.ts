@@ -4,8 +4,8 @@ import { installMeshopt } from './meshopt'
 import type { QualityTier } from '../types'
 
 export const EAST_GRILLE_INTENSITY = 2.05
-export const EAST_GRILLE_HI = '/models/east-grille-v4-hi.glb'
-export const EAST_GRILLE_LO = '/models/east-grille-v4-lo.glb'
+export const EAST_GRILLE_HI = `${import.meta.env.BASE_URL}models/east-grille-v4-hi.glb`
+export const EAST_GRILLE_LO = `${import.meta.env.BASE_URL}models/east-grille-v4-lo.glb`
 
 function urlQuality(): QualityTier {
   if (typeof window === 'undefined') return 'balanced'

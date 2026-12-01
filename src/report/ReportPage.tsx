@@ -62,7 +62,7 @@ export function ReportPage() {
     [floors],
   )
   const details = useMemo(
-    () => filterAlarmRows(buildExceptionRows({ devices, alarms }), filter.range, filter.statusFilter),
+    () => filterAlarmRows(buildExceptionRows({ devices, alarms, desks }), filter.range, filter.statusFilter),
     [devices, alarms, filter],
   )
   const generatedAt = useMemo(() => formatChinaTime(Date.now()), [])

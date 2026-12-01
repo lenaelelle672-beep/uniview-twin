@@ -1,7 +1,7 @@
 /** T102：Kenney Furniture Kit（CC0）桌、椅种子。只挂单层休息姿态的前几套工位。 */
 
-export const KENNEY_DESK_URL = '/models/kenney/desk.glb'
-export const KENNEY_CHAIR_URL = '/models/kenney/chairDesk.glb'
+export const KENNEY_DESK_URL = `${import.meta.env.BASE_URL}models/kenney/desk.glb`
+export const KENNEY_CHAIR_URL = `${import.meta.env.BASE_URL}models/kenney/chairDesk.glb`
 
 /** 试挂上限。整层工位矩阵仍是盒子。4 套桌椅，渲染三角面约为 8 套的一半。 */
 export const KENNEY_SEED_CAP = 4

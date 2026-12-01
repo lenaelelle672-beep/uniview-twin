@@ -9,18 +9,28 @@ export function StatusMark({
   size,
   selected = false,
 }: {
-  status: DeviceStatus
+  status: DeviceStatus | null
   cx: number
   cy: number
   size: number
   selected?: boolean
 }) {
-  const color = STATUS_HEX[status]
-  const shape = STATUS_SHAPE[status]
   const ring = selected ? (
     <circle cx={cx} cy={cy} r={size * 1.85} fill="none" stroke="#0c2340" strokeWidth={Math.max(size * 0.28, 0.08)} />
   ) : null
 
+  // 空位：桌上没有设备。画空心圆，和离线的叉区分开。
+  if (status === null) {
+    return (
+      <g>
+        {ring}
+        <circle cx={cx} cy={cy} r={size * 0.8} fill="none" stroke="#b7bec8" strokeWidth={Math.max(size * 0.4, 0.08)} />
+      </g>
+    )
+  }
+
+  const color = STATUS_HEX[status]
+  const shape = STATUS_SHAPE[status]
   if (shape === 'circle') {
     return (
       <g>

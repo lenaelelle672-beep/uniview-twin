@@ -4,7 +4,7 @@
  * drei useGLTF 走的是 three-stdlib，src 里没有这条接线。
  */
 
-export const SIMREADY_DIR = '/models/simready/'
+export const SIMREADY_DIR = `${import.meta.env.BASE_URL}models/simready/`
 
 export const SIMREADY_PROPS = [
   { id: 'box', file: 'box_cardboard_a01.glb', label: '纸箱' },
@@ -15,7 +15,7 @@ export const SIMREADY_PROPS = [
 
 export const NVIDIA_SIMREADY_URL = 'https://huggingface.co/datasets/nvidia/simready-assets'
 export const COMMUNITY_CONVERT_URL = 'https://huggingface.co/datasets/codepawl/simready-glb'
-export const ATTRIBUTION_HREF = '/models/simready/ATTRIBUTION-CC-BY.md'
+export const ATTRIBUTION_HREF = `${import.meta.env.BASE_URL}models/simready/ATTRIBUTION-CC-BY.md`
 
 export const CREDIT_ZH = '部分道具模型源自 NVIDIA SimReady（经 community convert），署名 NVIDIA。'
 export const CREDIT_EN = 'Some prop models derived from NVIDIA SimReady (community convert); credit NVIDIA.'

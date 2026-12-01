@@ -27,6 +27,7 @@ import {
 } from '../scene/stage/geometry'
 import { TOWER } from '../scene/siteGeometry'
 import { workstationPosition } from '../scene/stage/workstationPosition'
+import { statusLabel } from '../alarms/labels'
 
 export interface PlanBounds {
   minX: number
@@ -70,9 +71,19 @@ export interface FloorPlanGeometry {
 
 export interface PlanDesk {
   id: string
+  /** 官方工位编码。展示用；点选和定位仍用 id。 */
+  code?: string
   x: number
   z: number
-  status: DeviceStatus
+  /** 桌上没有电脑设备时为 null（空位）。有设备才分在线/空闲/告警/离线。 */
+  status: DeviceStatus | null
+}
+
+export const EMPTY_DESK_LABEL = '空位'
+
+/** 蓝图、小地图、图例共用的状态文字；空位单独一类，不混进离线。 */
+export function deskStatusLabel(status: DeviceStatus | null): string {
+  return status === null ? EMPTY_DESK_LABEL : statusLabel(status)
 }
 
 const PAD_M = 2
@@ -247,7 +258,14 @@ export function planDesks(floorId: string, desks: Desk[], devices: Device[]): Pl
     .sort((desk, other) => desk.index - other.index)) {
     try {
       const position = workstationPosition(floorId, desk.id)
-      marks.push({ id: desk.id, x: position.x, z: position.z, status: pcStatus.get(desk.id) ?? 'offline' })
+      const code = desk.code?.trim()
+      marks.push({
+        id: desk.id,
+        ...(code ? { code } : {}),
+        x: position.x,
+        z: position.z,
+        status: pcStatus.get(desk.id) ?? null,
+      })
     } catch {
       // 切层时图纸可能尚未进缓存，不能把「楼层图纸尚未加载」抛到控制台。
     }

@@ -34,6 +34,7 @@ export function AlarmDrawer({ open, floorListOpen, onClose }: AlarmDrawerProps) 
   const floors = useTwinStore((state) => state.floors)
   const devices = useTwinStore((state) => state.devices)
   const alarms = useTwinStore((state) => state.alarms)
+  const desks = useTwinStore((state) => state.desks)
   const status = useTwinStore((state) => state.status)
   const range = useTwinStore((state) => state.alarmFloorRange)
   const statusFilter = useTwinStore((state) => state.statusFilter)
@@ -85,9 +86,9 @@ export function AlarmDrawer({ open, floorListOpen, onClose }: AlarmDrawerProps) 
     [floors],
   )
   const listed = useMemo(() => {
-    const built = buildExceptionRows({ devices, alarms })
+    const built = buildExceptionRows({ devices, alarms, desks })
     return filterAlarmRows(built, range, statusFilter)
-  }, [devices, alarms, range, statusFilter])
+  }, [devices, alarms, desks, range, statusFilter])
   const badgeSum = useMemo(() => alarmBadgeSum(floors, range), [floors, range])
   const statuses = effectiveStatuses(statusFilter)
   const alarmOnly = statuses.length === 1 && statuses[0] === 'alarm'
@@ -126,7 +127,7 @@ export function AlarmDrawer({ open, floorListOpen, onClose }: AlarmDrawerProps) 
       void window.__twinInvalidate?.()
     })
     setFocusNote(
-      row.deskId ? `已选择工位 ${row.deskId}，楼层 ${row.floorId}` : `已选择楼层 ${row.floorId}，该设备没有工位`,
+      row.deskId ? `已选择工位 ${deskCell(row)}，楼层 ${row.floorId}` : `已选择楼层 ${row.floorId}，该设备没有工位`,
     )
   }
 

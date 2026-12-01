@@ -3,6 +3,7 @@ import { createMockData } from '../data/mockData'
 import {
   alarmBadgeSum,
   buildExceptionRows,
+  deskCell,
   effectiveStatuses,
   filterAlarmRows,
   floorInRange,
@@ -54,5 +55,27 @@ describe('告警列表筛选', () => {
     expect(sample.message).toContain('告警')
     const again = buildExceptionRows(createMockData()).find((row) => row.deviceId === sample.deviceId)
     expect(again?.time).toBe(sample.time)
+  })
+})
+
+describe('官方工位编码进告警行', () => {
+  it('deskCell 优先显示 desks[] 里的 code，没有 code 退回 CAD 号；聚焦仍用 CAD deskId', () => {
+    const desk = { id: 'F12-183', floorId: 'F12', index: 183, zone: 'tower', code: '12-54' } as const
+    const device = {
+      id: 'd-1',
+      floorId: 'F12',
+      deskId: 'F12-183',
+      type: 'pc',
+      status: 'offline',
+      zone: 'tower',
+    } as const
+    const rows = buildExceptionRows({ devices: [device], alarms: [], desks: [desk] })
+    expect(rows).toHaveLength(1)
+    expect(rows[0]?.deskId).toBe('F12-183')
+    expect(deskCell(rows[0]!)).toBe('12-54')
+    // 旧载荷没有 desks：退回 CAD 号
+    const legacy = buildExceptionRows({ devices: [device], alarms: [] })
+    expect(deskCell(legacy[0]!)).toBe('F12-183')
+    expect(deskCell({ deskId: null })).toBe('—')
   })
 })

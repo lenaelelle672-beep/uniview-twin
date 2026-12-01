@@ -6,11 +6,11 @@
  */
 
 /** 工位屏海报。观众地址在开关分包之后才请求。不是外链。 */
-export const DESK_POSTER_SRC = '/textures/screens/desk.webp'
+export const DESK_POSTER_SRC = `${import.meta.env.BASE_URL}textures/screens/desk.webp`
 /** 摄像头预览海报。 */
-export const CAMERA_POSTER_SRC = '/textures/screens/camera.jpg'
+export const CAMERA_POSTER_SRC = `${import.meta.env.BASE_URL}textures/screens/camera.jpg`
 
-const LOCAL_PREFIX = '/textures/screens/'
+const LOCAL_PREFIX = `${import.meta.env.BASE_URL}textures/screens/`
 
 /** 和告警屏同一层，合成器之后再画，避免被 AgX 压暗。 */
 export const MONITOR_LAYER = 2

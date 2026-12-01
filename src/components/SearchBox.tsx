@@ -53,7 +53,8 @@ export function SearchBox() {
 
   function choose(hit: WorkstationHit) {
     focusDevice({ floor: hit.floorId, deskId: hit.deskId })
-    setSearchQuery(hit.deskId)
+    // 聚焦仍传 CAD 号；搜索框回填展示用的官方编码（title 已是 code ?? deskId）。
+    setSearchQuery(hit.title)
     setOpen(false)
   }
 
@@ -88,8 +89,8 @@ export function SearchBox() {
         className="search"
         type="text"
         role="combobox"
-        placeholder="搜索人名、工位或 IP"
-        aria-label="搜索人名、工位或 IP"
+        placeholder="搜索人名、工号、工位或 IP"
+        aria-label="搜索人名、工号、工位或 IP"
         aria-autocomplete="list"
         aria-expanded={shown}
         aria-controls={listId}

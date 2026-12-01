@@ -21,10 +21,10 @@ import {
   type Point,
 } from './corridor'
 
-const MAN_HI = '/models/people/man-in-suit.glb'
-const WOMAN_HI = '/models/people/woman-casual.glb'
-const MAN_LO = '/models/people/man-in-suit-lod1.glb'
-const WOMAN_LO = '/models/people/woman-casual-lod1.glb'
+const MAN_HI = `${import.meta.env.BASE_URL}models/people/man-in-suit.glb`
+const WOMAN_HI = `${import.meta.env.BASE_URL}models/people/woman-casual.glb`
+const MAN_LO = `${import.meta.env.BASE_URL}models/people/man-in-suit-lod1.glb`
+const WOMAN_LO = `${import.meta.env.BASE_URL}models/people/woman-casual-lod1.glb`
 const URLS = [MAN_HI, WOMAN_HI, MAN_LO, WOMAN_LO]
 
 const CLIP = {

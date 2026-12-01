@@ -4,8 +4,13 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 import { discoverGridBindings, type GridBindings } from '../src/grid/bindings'
-import { LOCAL_CLOUD_TEXTURE } from '../src/overview-clouds/plan'
 import { lookupThreeExports } from './segmentsPlugin'
+import { twinBaseDefine } from './twinBaseDefine'
+import { resolveTwinBase } from './twinBaseDefine'
+
+// plan.ts 在运行时用 import.meta.env.BASE_URL。这里只在构建期改 drei 源码，
+// 加载 vite 配置时不能执行 plan.ts。
+const LOCAL_CLOUD_TEXTURE = `${resolveTwinBase()}textures/clouds/cloud.png`
 
 /**
  * 哈希定稿前把 dock 里的云层接线摘掉。
@@ -227,6 +232,7 @@ async function bundleEntry(
     absWorkingDir: ROOT,
     entryPoints: [entry],
     bundle: true,
+    define: twinBaseDefine,
     format: 'esm',
     platform: 'browser',
     target: 'es2022',

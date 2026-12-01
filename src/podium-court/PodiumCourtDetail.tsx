@@ -20,8 +20,8 @@ import { PodiumCourtNodeIndex } from './namedObjectIndex'
 
 void useLoader
 
-const COURT_TREE_LO = '/models/street-tree-lo.glb'
-const COURT_TREE_HI = '/models/street-tree-hi.glb'
+const COURT_TREE_LO = `${import.meta.env.BASE_URL}models/street-tree-lo.glb`
+const COURT_TREE_HI = `${import.meta.env.BASE_URL}models/street-tree-hi.glb`
 function ArraysGeometry({ mesh }: { mesh: MeshArrays }) {
   const positions = useMemo(() => new Float32Array(mesh.positions), [mesh])
   const normals = useMemo(() => new Float32Array(mesh.normals), [mesh])

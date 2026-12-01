@@ -7,9 +7,9 @@ import type { Placement } from '../../scene/siteGeometry'
 import { installMeshopt } from '../../scene/meshopt'
 import { markTreeLoReady } from '../../scene/overviewReady'
 
-const TREE_HI = '/models/street-tree-hi.glb'
-const TREE_LO = '/models/street-tree-lo.glb'
-const LAMP = '/models/street-lamp.glb'
+const TREE_HI = `${import.meta.env.BASE_URL}models/street-tree-hi.glb`
+const TREE_LO = `${import.meta.env.BASE_URL}models/street-tree-lo.glb`
+const LAMP = `${import.meta.env.BASE_URL}models/street-lamp.glb`
 const LEAF_MATERIAL = 'tree_leaves'
 
 // 灯和树 lo 三档都用（主树或阴影）。精细树不预加载，避免性能档也去拉。

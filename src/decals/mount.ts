@@ -135,7 +135,7 @@ function loadPlan(floorId: string): Promise<void> {
   }
   const pending = planLoads.get(floorId)
   if (pending) return pending
-  const request = fetch(`/floors/${floorJsonFile(floorId)}`)
+  const request = fetch(`${import.meta.env.BASE_URL}floors/${floorJsonFile(floorId)}`)
     .then(async (response) => {
       if (!response.ok) return
       const raw: unknown = await response.json()

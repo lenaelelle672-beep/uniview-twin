@@ -12,12 +12,12 @@ export const TREE_LOD_DISTANCES = [0, 80] as const
 export const TREE_LOD_HYSTERESIS = 0.1
 
 export const TREE_LOD_URL = {
-  hi: '/models/street-tree-hi.glb',
-  lo: '/models/street-tree-lo.glb',
+  hi: `${import.meta.env.BASE_URL}models/street-tree-hi.glb`,
+  lo: `${import.meta.env.BASE_URL}models/street-tree-lo.glb`,
 } as const
 
 /** 没有 lo 网格，Detailed 第二档留空会变成空壳。 */
-export const LOD_SKIP_NO_LO = ['/models/street-lamp.glb', '/models/roof-sign.glb'] as const
+export const LOD_SKIP_NO_LO = [`${import.meta.env.BASE_URL}models/street-lamp.glb`, `${import.meta.env.BASE_URL}models/roof-sign.glb`] as const
 
 export function treeLodEnabled(quality: string, presentation: string): boolean {
   return quality !== 'perf' && presentation !== 'model'

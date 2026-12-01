@@ -16,13 +16,13 @@ import { curtainMaterial, eastFacadeGlassMaterial, eaveMaterial, finMaterial, gr
  * Poly Haven CC0，Kloofendal 48d Partly Cloudy (Pure Sky) 1k（1024×512）。
  * 白天三档共用这一张，只做反射，不作为背景。
  */
-export const OUTDOOR_HDR_URL = '/hdr/kloofendal_48d_partly_cloudy_puresky_1k.hdr'
+export const OUTDOOR_HDR_URL = `${import.meta.env.BASE_URL}hdr/kloofendal_48d_partly_cloudy_puresky_1k.hdr`
 
 /**
  * Poly Haven CC0，Modern Buildings Night 1k（1024×512）。
  * 只在非 perf 夜景、并且过了首屏 cutoff 之后才请求。
  */
-export const NIGHT_HDR_URL = '/hdr/modern_buildings_night_1k.hdr'
+export const NIGHT_HDR_URL = `${import.meta.env.BASE_URL}hdr/modern_buildings_night_1k.hdr`
 
 /** 白天不变。夜景在夜 HDR 还没上来时沿用原来的压低值。 */
 export const DAY_ENV_INTENSITY = 0.22

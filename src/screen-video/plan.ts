@@ -5,7 +5,7 @@
  */
 
 /** 本地短片。观众地址默认不请求。不是流地址，也不是外链。 */
-export const SCREEN_VIDEO_SRC = '/media/desk-cam.mp4'
+export const SCREEN_VIDEO_SRC = `${import.meta.env.BASE_URL}media/desk-cam.mp4`
 
 /** 和告警屏同一层，合成器之后再画，避免被 AgX 压暗。 */
 export const MONITOR_LAYER = 2
