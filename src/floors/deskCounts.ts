@@ -21,7 +21,7 @@ export const FLOOR_DESK_COUNTS: Record<string, number> = {
   F18: 129,
   F19: 180,
   F20: 178,
-  F21: 156,
+  F21: 168,
   F22: 160,
 }
 

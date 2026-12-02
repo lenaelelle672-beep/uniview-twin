@@ -273,9 +273,9 @@
    }
   },
   "counts": {
-   "desks": 156,
+   "desks": 168,
    "deskTypes": {
-    "0.7x1.8": 156
+    "0.7x1.8": 168
    },
    "deskLabels": [
     "财务部（88+16+1=101人）",
@@ -2171,6 +2171,17 @@
    "basis": "NOT on a drawing: 8F 35.650 / 35.600(结) + 4.200 m per storey (the 4F-8F tower interval, identical for 4 storeys)",
    "sceneElevation_m": 85.8,
    "extrapolatedMinusScene_m": 4.45
+  },
+  "manualAdditions": {
+   "date": "2026-12-02",
+   "desks": [
+    "F21-157",
+    "F21-168"
+   ],
+   "what": "12 workstations appended (n=157..168) at the end of desks[] so existing ids/indices stay unchanged",
+   "why": "the 21F.pdf vector extraction left the two aisle-side desks (rows 5 and 7) out of six columns; the official seat-code plan (工位编码, 2026-12) draws and numbers them",
+   "how": "x = existing desk of the same column; z = rows 5/7 of a full column (F21-61 / F21-75); size/facing/rotY/chairDist copied from the column; pagePt from meta.transform; colEdgeDist_m/nearestColumn recomputed from columns[]",
+   "source": "forthams-admin docs/asset/floor-maps/F21 (registration: desk-block + structural-column anchored)"
   }
  },
  "outline": [
@@ -24268,6 +24279,318 @@
    "id": "F21-156",
    "row": 12,
    "colEdgeDist_m": 1.555,
+   "nearestColumn": "C22"
+  },
+  {
+   "center": [
+    -14.905,
+    5.9059
+   ],
+   "size": [
+    0.704,
+    1.8
+   ],
+   "type": "0.7x1.8",
+   "facing": [
+    1.0,
+    0.0
+   ],
+   "rotY": -1.5708,
+   "chairDist_m": 0.503,
+   "pagePt": [
+    388.56,
+    430.76
+   ],
+   "n": 157,
+   "id": "F21-157",
+   "row": 5,
+   "colEdgeDist_m": 6.197,
+   "nearestColumn": "C12"
+  },
+  {
+   "center": [
+    -14.905,
+    9.2037
+   ],
+   "size": [
+    0.704,
+    1.8
+   ],
+   "type": "0.7x1.8",
+   "facing": [
+    1.0,
+    0.0
+   ],
+   "rotY": -1.5708,
+   "chairDist_m": 0.503,
+   "pagePt": [
+    388.56,
+    479.12
+   ],
+   "n": 158,
+   "id": "F21-158",
+   "row": 7,
+   "colEdgeDist_m": 6.215,
+   "nearestColumn": "C19"
+  },
+  {
+   "center": [
+    -14.2053,
+    5.9059
+   ],
+   "size": [
+    0.696,
+    1.8
+   ],
+   "type": "0.7x1.8",
+   "facing": [
+    -1.0,
+    0.0
+   ],
+   "rotY": 1.5708,
+   "chairDist_m": 0.499,
+   "pagePt": [
+    398.82,
+    430.76
+   ],
+   "n": 159,
+   "id": "F21-159",
+   "row": 5,
+   "colEdgeDist_m": 6.201,
+   "nearestColumn": "C13"
+  },
+  {
+   "center": [
+    -14.2053,
+    9.2037
+   ],
+   "size": [
+    0.696,
+    1.8
+   ],
+   "type": "0.7x1.8",
+   "facing": [
+    -1.0,
+    0.0
+   ],
+   "rotY": 1.5708,
+   "chairDist_m": 0.499,
+   "pagePt": [
+    398.82,
+    479.12
+   ],
+   "n": 160,
+   "id": "F21-160",
+   "row": 7,
+   "colEdgeDist_m": 6.201,
+   "nearestColumn": "C20"
+  },
+  {
+   "center": [
+    -3.9028,
+    5.9059
+   ],
+   "size": [
+    0.696,
+    1.8
+   ],
+   "type": "0.7x1.8",
+   "facing": [
+    1.0,
+    0.0
+   ],
+   "rotY": -1.5708,
+   "chairDist_m": 0.499,
+   "pagePt": [
+    549.9,
+    430.76
+   ],
+   "n": 161,
+   "id": "F21-161",
+   "row": 5,
+   "colEdgeDist_m": 6.201,
+   "nearestColumn": "C13"
+  },
+  {
+   "center": [
+    -3.9028,
+    9.2037
+   ],
+   "size": [
+    0.696,
+    1.8
+   ],
+   "type": "0.7x1.8",
+   "facing": [
+    1.0,
+    0.0
+   ],
+   "rotY": -1.5708,
+   "chairDist_m": 0.499,
+   "pagePt": [
+    549.9,
+    479.12
+   ],
+   "n": 162,
+   "id": "F21-162",
+   "row": 7,
+   "colEdgeDist_m": 6.201,
+   "nearestColumn": "C20"
+  },
+  {
+   "center": [
+    -3.2032,
+    5.9059
+   ],
+   "size": [
+    0.704,
+    1.8
+   ],
+   "type": "0.7x1.8",
+   "facing": [
+    -1.0,
+    0.0
+   ],
+   "rotY": 1.5708,
+   "chairDist_m": 0.499,
+   "pagePt": [
+    560.16,
+    430.76
+   ],
+   "n": 163,
+   "id": "F21-163",
+   "row": 5,
+   "colEdgeDist_m": 6.198,
+   "nearestColumn": "C14"
+  },
+  {
+   "center": [
+    -3.2032,
+    9.2037
+   ],
+   "size": [
+    0.704,
+    1.8
+   ],
+   "type": "0.7x1.8",
+   "facing": [
+    -1.0,
+    0.0
+   ],
+   "rotY": 1.5708,
+   "chairDist_m": 0.499,
+   "pagePt": [
+    560.16,
+    479.12
+   ],
+   "n": 164,
+   "id": "F21-164",
+   "row": 7,
+   "colEdgeDist_m": 6.47,
+   "nearestColumn": "C21"
+  },
+  {
+   "center": [
+    7.0952,
+    5.9059
+   ],
+   "size": [
+    0.696,
+    1.8
+   ],
+   "type": "0.7x1.8",
+   "facing": [
+    1.0,
+    0.0
+   ],
+   "rotY": -1.5708,
+   "chairDist_m": 0.499,
+   "pagePt": [
+    711.18,
+    430.76
+   ],
+   "n": 165,
+   "id": "F21-165",
+   "row": 5,
+   "colEdgeDist_m": 6.201,
+   "nearestColumn": "C14"
+  },
+  {
+   "center": [
+    7.0952,
+    9.2037
+   ],
+   "size": [
+    0.696,
+    1.8
+   ],
+   "type": "0.7x1.8",
+   "facing": [
+    1.0,
+    0.0
+   ],
+   "rotY": -1.5708,
+   "chairDist_m": 0.499,
+   "pagePt": [
+    711.18,
+    479.12
+   ],
+   "n": 166,
+   "id": "F21-166",
+   "row": 7,
+   "colEdgeDist_m": 6.473,
+   "nearestColumn": "C21"
+  },
+  {
+   "center": [
+    7.7949,
+    5.9059
+   ],
+   "size": [
+    0.704,
+    1.8
+   ],
+   "type": "0.7x1.8",
+   "facing": [
+    -1.0,
+    0.0
+   ],
+   "rotY": 1.5708,
+   "chairDist_m": 0.503,
+   "pagePt": [
+    721.44,
+    430.76
+   ],
+   "n": 167,
+   "id": "F21-167",
+   "row": 5,
+   "colEdgeDist_m": 6.204,
+   "nearestColumn": "C15"
+  },
+  {
+   "center": [
+    7.7949,
+    9.2037
+   ],
+   "size": [
+    0.704,
+    1.8
+   ],
+   "type": "0.7x1.8",
+   "facing": [
+    -1.0,
+    0.0
+   ],
+   "rotY": 1.5708,
+   "chairDist_m": 0.503,
+   "pagePt": [
+    721.44,
+    479.12
+   ],
+   "n": 168,
+   "id": "F21-168",
+   "row": 7,
+   "colEdgeDist_m": 6.247,
    "nearestColumn": "C22"
   }
  ],
