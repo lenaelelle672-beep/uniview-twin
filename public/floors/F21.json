@@ -2176,6 +2176,16 @@
    "date": "2026-12-02",
    "desks": [
     "F21-157",
+    "F21-158",
+    "F21-159",
+    "F21-160",
+    "F21-161",
+    "F21-162",
+    "F21-163",
+    "F21-164",
+    "F21-165",
+    "F21-166",
+    "F21-167",
     "F21-168"
    ],
    "what": "12 workstations appended (n=157..168) at the end of desks[] so existing ids/indices stay unchanged",
